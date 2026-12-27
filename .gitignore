@@ -5,6 +5,9 @@
 /result
 /result-*
 
+# The update key (sealed to the Windows account that made it). Never commit it.
+/.release/
+
 # Kept on the building PC: the registry's address and its Cloudflare
 # deployment (server/README.md), and wrangler's local state.
 /registry-url.local

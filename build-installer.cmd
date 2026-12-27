@@ -72,6 +72,9 @@ rem What installed copies read to hear of a new version: attach it to the releas
 
 rem The update key's signature, made where the key is (only the maintainer's PC).
 if exist "dist\ChudcordSetup-%VER%%SUFFIX%.exe.sig" del "dist\ChudcordSetup-%VER%%SUFFIX%.exe.sig"
+rem (.release\update-key in this folder, which Git ignores, or the one in the
+rem user's folder. chudcord-sign takes the one CHUDCORD_UPDATE_KEY names.)
+if not defined CHUDCORD_UPDATE_KEY if exist "%~dp0.release\update-key" set "CHUDCORD_UPDATE_KEY=%~dp0.release\update-key"
 set "KEY=%CHUDCORD_UPDATE_KEY%"
 if not defined KEY set "KEY=%USERPROFILE%\.chudcord-release\update-key"
 if exist "%KEY%" (

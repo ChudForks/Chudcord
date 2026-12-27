@@ -16,6 +16,8 @@ $ErrorActionPreference = 'Stop'
 $repo = 'ChudForks/Chudcord'
 $tag = "v$Version"
 $sign = Join-Path $PSScriptRoot 'target\release\chudcord-sign.exe'
+$key = Join-Path $PSScriptRoot '.release\update-key'
+if (-not $env:CHUDCORD_UPDATE_KEY -and (Test-Path $key)) { $env:CHUDCORD_UPDATE_KEY = $key }
 if (-not (Test-Path $sign)) { throw "chudcord-sign isn't built: run build-installer.cmd first." }
 
 $isDraft = gh release view $tag -R $repo --json isDraft --jq .isDraft
