@@ -19,8 +19,7 @@
 Chudcord is a custom Rust client for Discord. It draws its own interface instead of running a web
 browser, so it's one small program instead of a copy of Chrome.
 
-**It is built by AI.** Chudcord starts from [RustCord](https://github.com/VRonGitHub/RustCord), and
-everything changed since was written by an AI, Anthropic's Claude, from a person's instructions and
+**It is built by AI.** Chudcord was written by an AI, Anthropic's Claude, from a person's instructions and
 testing. Treat it as you would any hobby project: it can have bugs nobody has noticed yet.
 
 > [!WARNING]
@@ -35,15 +34,6 @@ testing. Treat it as you would any hobby project: it can have bugs nobody has no
 - Themes, your own colours and backgrounds, and a choice of app icons
 - Plugins, through the built-in Rencord mod system
 - No telemetry
-
-**What Chudcord adds to RustCord**
-
-- **Server profiles:** pictures, banners, avatar decorations, nameplates and nicknames show as they
-  are set for each server, everywhere in it.
-- **Nitro names that move:** neon, toon, pop, prism and gummy display names play with Discord's own
-  timing.
-- **Its own identity:** name, logo, settings folder and signed updates. It runs beside RustCord
-  without touching it, and opens backups made with it.
 
 ## Download
 
