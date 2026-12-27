@@ -245,7 +245,7 @@ fn info_box(p: &Painter, t: &Theme, at: Pos2, width: f32, text: &Arc<Galley>) ->
 
 /// A saturation / brightness square and a hue bar, 150 wide. `hsv` is the
 /// picker's own memory of `color`. True when the colour changed.
-fn color_square(ui: &mut Ui, hsv: &mut [f32; 3], color: &mut Color32) -> bool {
+pub(in crate::ui) fn color_square(ui: &mut Ui, hsv: &mut [f32; 3], color: &mut Color32) -> bool {
     use egui::ecolor::Hsva;
     let of = |h: &[f32; 3]| Color32::from(Hsva::new(h[0], h[1], h[2], 1.0));
     if of(hsv) != *color {

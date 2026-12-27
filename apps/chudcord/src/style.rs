@@ -931,6 +931,14 @@ impl Theme {
         // shows a blurred preview or nothing, never a circle.
         v.image_loading_spinners = false;
         ctx.set_visuals(v);
+        // (A see-through theme's surface has no one colour: the plain theme's then.)
+        let [r, g, b, a] = self.bg_secondary_alt.to_array();
+        let ground = match (a, self.light) {
+            (255, _) => u32::from_be_bytes([0, r, g, b]),
+            (_, true) => crate::ui::NAME_GROUND_LIGHT,
+            (_, false) => crate::ui::NAME_GROUND_DARK,
+        };
+        crate::ui::NAME_GROUND.store(ground, Ordering::Relaxed);
         ctx.style_mut(|s| {
             s.spacing.menu_margin = egui::Margin::symmetric(12.0, 8.0);
             s.spacing.scroll = crate::ui::scroll::thin_bar();
@@ -1109,7 +1117,11 @@ include!(concat!(env!("OUT_DIR"), "/dns_fonts.rs"));
 const PRICEDOWN_ID: u32 = 17;
 
 /// The egui family for a Discord display-name font id, if Chudcord has it.
+/// None for a limited-time font whose time is over, too.
 pub fn dns_family(font_id: u32) -> Option<FontFamily> {
+    if crate::ui::name_style::gone(font_id) {
+        return None;
+    }
     let known = font_id == PRICEDOWN_ID || DNS_FONTS.iter().any(|(id, _)| *id == font_id);
     known.then(|| FontFamily::Name(format!("dns-{font_id}").into()))
 }

@@ -45,11 +45,14 @@ pub const NOTES: ReleaseNotes = ReleaseNotes {
         },
         Section {
             kind: Kind::Improved,
-            changes: &[("A calmer Home button.", "In dark themes its tile is dark grey instead of white.")],
+            changes: &[
+                ("A window for your name's style.", "Every font, effect and colour beside a preview, limited-time fonts included: Settings → Profiles."),
+                ("A calmer Home button.", "In dark themes its tile is dark grey instead of white."),
+            ],
         },
         Section {
             kind: Kind::Fixed,
-            changes: &[("Colours of prism and gummy names.", "They fall on the letters as they do on Discord.")],
+            changes: &[("Colours of display names.", "Dark ones show as the colour they are, not black, and prism and gummy fall as on Discord.")],
         },
     ],
 };

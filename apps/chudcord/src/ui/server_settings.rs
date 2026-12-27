@@ -24,7 +24,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 #[path = "server_tag.rs"]
-mod tag_page;
+pub(super) mod tag_page;
 // Pages kept in their own files (each an `impl Chudcord` block).
 #[path = "ss_expression.rs"]
 mod expression_pages;

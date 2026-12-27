@@ -147,7 +147,7 @@ impl Chudcord {
                         let painter = ui.painter_at(inner.with_max_x(inner.right() - 4.0));
                         let font = super::name_font(user, crate::style::medium(16.0));
                         let has_role_color = self.store.role_color(Some(gid), member_roles).is_some();
-                        let style_color = super::name_style_colors(user).and_then(|c| c.first().copied()).map(|c| Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8));
+                        let style_color = super::name_style_colors(user, t.header_primary).and_then(|c| c.first().copied());
                         let irc = self.irc_color(user.id, has_role_color, false, true);
                         let in_voice = self.shown_voice(user.id, "showInMemberList");
                         let color = match own.color.map(crate::style::rgb).or(irc) {

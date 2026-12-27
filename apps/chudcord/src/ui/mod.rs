@@ -49,6 +49,7 @@ pub mod search;
 pub mod select;
 pub mod motion;
 mod name_motion;
+pub mod name_style;
 pub mod message_motion;
 pub mod press;
 mod popups;
@@ -1116,6 +1117,11 @@ pub static GROUP_SPACING: std::sync::atomic::AtomicU32 = std::sync::atomic::Atom
 pub static UNDERLINE_LINKS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static SWITCH_ICONS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static NAME_STYLES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+/// What names stand on in the theme (Discord's --background-base-low, as
+/// 0xRRGGBB): styled names are made readable on it, see [`readable`].
+pub static NAME_GROUND: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(NAME_GROUND_DARK);
+pub const NAME_GROUND_DARK: u32 = 0x202024;
+pub const NAME_GROUND_LIGHT: u32 = 0xfbfbfb;
 /// Accessibility → Chat Message Display → Compact, and its small avatars.
 pub static COMPACT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static COMPACT_AVATARS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -2597,8 +2603,50 @@ pub fn name_font(user: &discord::model::User, font: FontId) -> FontId {
 
 /// The user's Nitro display-name colours, unless Accessibility → Display
 /// Name Styles is off (then names keep their plain or role colour).
-pub fn name_style_colors(user: &discord::model::User) -> Option<&[u32]> {
-    user.name_colors().filter(|_| NAME_STYLES.load(std::sync::atomic::Ordering::Relaxed))
+/// As Discord shows them: made readable on what the name stands on, which
+/// `beside` (the colour plain text has there) tells light from dark: a
+/// profile's theme can be dark in a light app.
+pub fn name_style_colors(user: &discord::model::User, beside: Color32) -> Option<Vec<Color32>> {
+    use std::sync::atomic::Ordering::Relaxed;
+    let colors = user.name_colors().filter(|_| NAME_STYLES.load(Relaxed))?;
+    let effect = user.display_name_styles.as_ref().map_or(0, |s| s.effect_id);
+    let app = rgb(NAME_GROUND.load(Relaxed));
+    let light_text = crate::style::luminance(beside) > 0.18;
+    let ground = match (light_text, crate::style::luminance(app) > 0.5) {
+        // (Toon's letters stand on their own dark outline.)
+        _ if effect == name_motion::TOON => Color32::from_rgb(0x33, 0x33, 0x33),
+        (true, true) => rgb(NAME_GROUND_DARK),
+        (false, false) => rgb(NAME_GROUND_LIGHT),
+        _ => app,
+    };
+    let least = if matches!(effect, 2 | 6 | name_motion::PRISM) { 2.5 } else { 3.0 };
+    Some(colors.iter().map(|&c| readable(rgb(c), ground, least)).collect())
+}
+
+/// `color` lightened on a dark `ground` (darkened on a light one) until it
+/// has the contrast `least`, in Discord's steps: ten at most, of 5 %
+/// lightness. The hue stays, so a purple too dark to tell from black shows
+/// as the purple it is.
+fn readable(color: Color32, ground: Color32, least: f32) -> Color32 {
+    let under = crate::style::luminance(ground);
+    let contrast = |c: Color32| {
+        let l = crate::style::luminance(c);
+        (l.max(under) + 0.05) / (l.min(under) + 0.05)
+    };
+    let (h, s, mut l) = crate::style::hsl_of(color);
+    let mut shown = color;
+    for _ in 0..10 {
+        if contrast(shown) >= least {
+            break;
+        }
+        match under <= 0.5 {
+            true if l < 0.95 => l += 0.05,
+            false if l > 0.05 => l -= 0.05,
+            _ => break,
+        }
+        shown = crate::style::hsl(h, s, l);
+    }
+    shown
 }
 
 /// Extra letter spacing (px) Discord gives a display-name font at `size`.
@@ -2772,7 +2820,7 @@ pub fn paint_styled_name(
     let font = name_font(user, font);
     let spacing = name_spacing(user, font.size);
     // (With Display Name Styles off there are no colours, so no effect either.)
-    let colors: Vec<Color32> = name_style_colors(user).map(|c| c.iter().map(|&c| rgb(c)).collect()).unwrap_or_default();
+    let colors = name_style_colors(user, fallback).unwrap_or_default();
     let effect = user.display_name_styles.as_ref().map(|s| s.effect_id).unwrap_or(0);
     let Some(&main) = colors.first() else {
         let galley = painter.layout_job(name_job(text, &font, spacing, |_, _| fallback));
@@ -2846,27 +2894,25 @@ pub fn paint_styled_name(
                 }
             }
         }
-        // Pop: a solid copy dropped below, both outlined in the darkest shade.
+        // Pop: the letters outlined in the darkest shade, over a copy of them
+        // in the colour, as thick as the outline makes them and dropped below.
         name_motion::POP => {
             let (letters, shadow, run) = time.map_or((0.0, name_motion::POP_SHADOW, 0.0), name_motion::pop);
-            // (Still, the shadow is a pixel lower than Discord's 0.08 em, to
-            // show under the outline drawn here; moving, it goes from there.)
-            let rest = (font.size * name_motion::POP_SHADOW).max(1.0) + 1.0;
-            let drop = vec2(0.0, rest + font.size * (shadow - name_motion::POP_SHADOW));
             at.y += font.size * letters;
-            let base = rect.min;
-            let outline = painter.layout_job(solid(dark2));
-            for (dx, dy) in ring(1.2) {
-                painter.galley(base + drop + vec2(dx, dy), outline.clone(), dark2);
-            }
+            let base = rect.min + vec2(0.0, font.size * shadow);
+            // (Half of Discord's stroke, 1.2 px + 0.04 em, is outside the letters.)
+            let stroke = (1.2 + 0.04 * font.size) / 2.0;
             // The shadow's shine, from a picture twice as big each way.
             let shine = [(0.0, light1), (0.06, light1), (0.20, main), (0.50, main), (0.56, light1), (0.70, main), (1.0, main)];
             let under = mask_fill(painter, &painter.layout_job(solid(main)), |p| {
                 let (x, y) = (p.x + w * (1.0 - run), p.y + h * run);
                 along_stops(&shine, to_right_bottom(pos2(2.0 * w - x, y), vec2(2.0 * w, 2.0 * h)))
             });
-            painter.galley(base + drop, under, main);
-            for (dx, dy) in ring(1.2) {
+            for (dx, dy) in ring(stroke).into_iter().chain([(0.0, 0.0)]) {
+                painter.galley(base + vec2(dx, dy), under.clone(), main);
+            }
+            let outline = painter.layout_job(solid(dark2));
+            for (dx, dy) in ring(stroke) {
                 painter.galley(at + vec2(dx, dy), outline.clone(), dark2);
             }
         }

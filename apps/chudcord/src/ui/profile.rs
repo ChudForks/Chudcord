@@ -773,7 +773,7 @@ impl Chudcord {
     /// The colours a card's text uses: over a profile theme Discord draws it
     /// in its plain (untinted) text colours, whatever client theme the app
     /// has (Vesktop, 2026-11-22: bio and names (247,250,252), not blue-tinted).
-    fn card_text_theme(&self, user: Id, guild: Option<Id>) -> crate::style::Theme {
+    pub(super) fn card_text_theme(&self, user: Id, guild: Option<Id>) -> crate::style::Theme {
         let mut t = self.theme.clone();
         // A themed profile is on Discord's dark or light theme, as its
         // primary colour decides, whatever theme the app has.
@@ -910,13 +910,13 @@ impl Chudcord {
 
     /// Background of the 300 px cards (popout, your account card, the DM
     /// panel): Discord's --background-surface-high, or the theme's top.
-    fn popout_background(&self, user: Id, guild: Option<Id>) -> Color32 {
+    pub(super) fn popout_background(&self, user: Id, guild: Option<Id>) -> Color32 {
         self.card_theme(user, guild).map(|(top, _, _)| top).unwrap_or(self.theme.surface_high)
     }
 
     /// Those cards' shapes: 8 px corners and Discord's 1 px white-8% ring,
     /// or the profile theme's gradient inside its 2 px border.
-    fn popout_shapes(&self, rect: Rect, user: Id, guild: Option<Id>) -> egui::Shape {
+    pub(super) fn popout_shapes(&self, rect: Rect, user: Id, guild: Option<Id>) -> egui::Shape {
         let (Some((top, bottom, _)), Some((primary, accent))) = (self.card_theme(user, guild), self.theme_raw(user, guild)) else {
             // The ring as a 1 px larger fill underneath: exactly one pixel wide.
             return egui::Shape::Vec(vec![

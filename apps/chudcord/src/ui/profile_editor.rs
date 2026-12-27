@@ -106,7 +106,7 @@ pub struct Draft {
     pub pronouns: String,
     pub bio: String,
     theme: Option<[u32; 2]>,
-    style: Option<DisplayNameStyle>,
+    pub(super) style: Option<DisplayNameStyle>,
     avatar: Change<Picture>,
     banner: Change<Picture>,
     decoration: Option<Cosmetic>,
@@ -118,14 +118,14 @@ pub struct Draft {
 
 /// The card as it will look once the draft is saved, built again only when
 /// the draft changes.
-struct Preview {
+pub(super) struct Preview {
     /// The draft it shows.
     draft: Draft,
-    profile: UserProfile,
-    banner: Option<String>,
-    avatar: String,
+    pub(super) profile: UserProfile,
+    pub(super) banner: Option<String>,
+    pub(super) avatar: String,
     /// The decoration tile's picture.
-    decoration: Option<String>,
+    pub(super) decoration: Option<String>,
     /// The effect tile's picture, and the answer it's read from until known.
     effect_thumbnail: Option<String>,
     effect_product: Option<String>,
@@ -169,12 +169,14 @@ pub struct ProfileEditor {
     key: Option<(Id, Option<Id>)>,
     pub draft: Draft,
     original: Draft,
-    preview: Option<Preview>,
+    pub(super) preview: Option<Preview>,
     /// The pass the page was last drawn in: shown again after a while, it
     /// reads the profile afresh.
     drawn: u64,
     /// The open tile's popup: which, where, and the pass it opened in.
     picker: Option<(Tile, egui::Pos2, u64)>,
+    /// The Display Name Style window (while `picker` is its tile's).
+    pub(super) style_window: Option<super::name_style::StyleWindow>,
     /// Which of [`BIO_PROMPTS`] the bio box shows.
     prompt: usize,
     /// The collectibles you own, read once per opening of Settings.
@@ -190,6 +192,11 @@ pub struct ProfileEditor {
 }
 
 impl ProfileEditor {
+    pub(super) fn close_popup(&mut self) {
+        self.picker = None;
+        self.style_window = None;
+    }
+
     pub fn popup_open(&self) -> bool {
         self.picker.is_some()
     }
@@ -197,7 +204,7 @@ impl ProfileEditor {
     /// Settings closed: the popup goes, and the collectibles are read again
     /// next time.
     pub fn closed(&mut self) {
-        self.picker = None;
+        self.close_popup();
         self.owned = None;
     }
 
@@ -360,8 +367,8 @@ fn current(me: &User, nick: Option<String>, profile: &UserProfile, guild: Option
         bio: meta.and_then(|m| m.bio.clone()).unwrap_or_default(),
         theme: meta.and_then(|m| m.theme_colors.as_deref()).and_then(|c| Some([*c.first()?, *c.get(1)?])),
         style: match guild {
-            Some(_) => member.and_then(|m| m.display_name_styles.clone()),
-            None => me.display_name_styles.clone().or_else(|| profile.user.display_name_styles.clone()),
+            Some(_) => super::name_style::settled(member.and_then(|m| m.display_name_styles.clone())),
+            None => super::name_style::settled(me.display_name_styles.clone().or_else(|| profile.user.display_name_styles.clone())),
         },
         avatar: None,
         banner: None,
@@ -517,10 +524,6 @@ fn colour_picker(ui: &mut Ui, t: &Theme, label: &str, value: &mut u32) -> bool {
     changed
 }
 
-/// Discord's display-name fonts that are still offered (11 is gg sans).
-const FONTS: &[(u32, &str)] = &[(11, "gg sans"), (3, "Sakura"), (4, "Jellybean"), (6, "Modern"), (7, "Medieval"), (8, "8Bit"), (10, "Vampyre"), (12, "Tempo"), (13, "Monkey Bars"), (14, "Mainframe"), (15, "Headbang"), (16, "Journal")];
-const EFFECTS: &[(u32, &str)] = &[(1, "Solid"), (2, "Gradient"), (3, "Neon"), (4, "Toon"), (5, "Pop")];
-
 impl Chudcord {
     /// Open User Settings → Profiles on your main profile or a server's.
     pub(super) fn open_profile_editor(&mut self, guild: Option<Id>) {
@@ -636,6 +639,13 @@ impl Chudcord {
                 e.draft = now.clone();
                 e.original = now;
                 self.forget_unused_pictures();
+            }
+        }
+        // A limited-time font whose time ran out while the page was open goes.
+        let e = &mut self.profile_editor;
+        for style in [&mut e.draft.style, &mut e.original.style] {
+            if style.as_ref().is_some_and(|s| super::name_style::gone(s.font_id)) {
+                *style = super::name_style::settled(style.take());
             }
         }
         if self.profile_editor.preview.as_ref().is_none_or(|p| p.draft != self.profile_editor.draft) {
@@ -925,7 +935,9 @@ impl Chudcord {
             if needs_nitro && !self.full_nitro() {
                 self.toast(crate::i18n::tr("You need Nitro to change this."), true);
             } else {
-                self.profile_editor.picker = Some((which, at + vec2(0.0, 4.0), ui.ctx().cumulative_pass_nr()));
+                let e = &mut self.profile_editor;
+                e.picker = Some((which, at + vec2(0.0, 4.0), ui.ctx().cumulative_pass_nr()));
+                e.style_window = (which == Tile::NameStyle).then(|| super::name_style::StyleWindow::new(e.draft.style.as_ref()));
             }
         }
         false
@@ -934,6 +946,9 @@ impl Chudcord {
     /// The popup of the tile that was clicked.
     fn profile_picker_ui(&mut self, ctx: &egui::Context, t: &Theme) {
         let Some((which, at, opened)) = self.profile_editor.picker else { return };
+        if which == Tile::NameStyle {
+            return self.name_style_window(ctx, t);
+        }
         let collectible = matches!(which, Tile::Decoration | Tile::Effect | Tile::Nameplate);
         // The collectibles you own: asked for once, read once.
         if collectible && self.profile_editor.owned.is_none() {
@@ -950,7 +965,8 @@ impl Chudcord {
                 match which {
                     Tile::Avatar | Tile::Banner => done |= self.picture_menu(ui, t, which),
                     Tile::Theme => self.theme_menu(ui, t),
-                    Tile::NameStyle => self.name_style_menu(ui, t),
+                    // (A window of its own, above.)
+                    Tile::NameStyle => {}
                     Tile::Decoration | Tile::Effect | Tile::Nameplate => done |= self.cosmetic_menu(ui, t, which),
                 }
             });
@@ -1032,42 +1048,6 @@ impl Chudcord {
         if server && d.theme.is_some() && super::settings::secondary_button(ui, t, "Reset Theme").clicked() {
             d.theme = None;
         }
-    }
-
-    fn name_style_menu(&mut self, ui: &mut Ui, t: &Theme) {
-        let d = &mut self.profile_editor.draft;
-        let was_set = d.style.is_some();
-        let mut style = d.style.take().unwrap_or_else(|| DisplayNameStyle { font_id: 11, effect_id: 1, colors: vec![BRAND] });
-        let mut changed = false;
-        crate::ui::scroll::vertical().max_height(360.0).show(ui, |ui| {
-            ui.label(RichText::new(crate::i18n::tr("Font")).size(12.0).color(t.header_secondary));
-            ui.horizontal_wrapped(|ui| {
-                for (id, name) in FONTS {
-                    let family = crate::style::dns_family(*id);
-                    if *id != 11 && family.is_none() {
-                        continue;
-                    }
-                    let font = family.map_or_else(|| FontId::proportional(14.0), |f| FontId::new(14.0, f));
-                    changed |= ui.selectable_value(&mut style.font_id, *id, RichText::new(*name).font(font)).changed();
-                }
-            });
-            ui.add_space(8.0);
-            ui.label(RichText::new(crate::i18n::tr("Effect")).size(12.0).color(t.header_secondary));
-            ui.horizontal_wrapped(|ui| {
-                for (id, name) in EFFECTS {
-                    changed |= ui.selectable_value(&mut style.effect_id, *id, crate::i18n::tr(name)).changed();
-                }
-            });
-            ui.add_space(8.0);
-            // A gradient takes two colours, the others one.
-            let first = style.colors.first().copied().unwrap_or(BRAND);
-            style.colors.resize(if style.effect_id == 2 { 2 } else { 1 }, first);
-            for colour in &mut style.colors {
-                changed |= colour_picker(ui, t, "Colour", colour);
-            }
-        });
-        let removed = (was_set || changed) && super::settings::secondary_button(ui, t, "Remove Style").clicked();
-        d.style = (!removed && (was_set || changed)).then_some(style);
     }
 
     /// The decorations, effects or nameplates you own. Returns true once picked.

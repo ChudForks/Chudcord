@@ -148,7 +148,7 @@ impl Chudcord {
                 }
                 let painter = ui.painter_at(inner.with_max_x(inner.right() - 4.0));
                 let font = super::name_font(user, medium(16.0));
-                let color = super::name_style_colors(user).and_then(|c| c.first().copied()).map_or(t.interactive_normal, |c| Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8));
+                let color = super::name_style_colors(user, t.header_primary).and_then(|c| c.first().copied()).unwrap_or(t.interactive_normal);
                 let y = if sub.is_some() { inner.center().y - 8.0 } else { inner.center().y };
                 let galley = painter.layout_no_wrap(name, font, color);
                 let name_w = galley.size().x;
