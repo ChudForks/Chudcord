@@ -718,6 +718,7 @@ native hooks at the same points instead, and popular plugins are ported to them 
 | CopyAttachmentLinks | (none) | Copy non-spoiler HTTPS attachment links from a message. |
 | AutoDNDWhilePlaying | AutoDNDWhilePlaying | Changes your status while a game is running and puts yours back afterwards. Needs Detect Running Games. |
 | OnePingPerDM | OnePingPerDM | Play only one notification sound per unread DM or group DM, with optional mention exceptions. |
+| PraiseGod | (none) | Adds a 🙏 button to the message box in your DMs with the user 3935 that sends "praise God, fuck Dorian" at once. |
 | StreamerModeOnStream | StreamerModeOnStream | Automatically enable Streamer Mode while sharing your own screen in a Discord call. |
 | AutoClaimGifts | (none) | Claims every gift in the chat you have open. Discord doesn't allow automating an account, so using it is at your own risk. |
 | DoNotTrack | (none) | One switch for no activity at all: no game detection, no local Rich Presence connections, nothing shared about what you play or listen to, and no Chudcord badge. |

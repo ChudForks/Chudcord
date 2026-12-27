@@ -111,6 +111,7 @@ pub mod copy_attachment_links;
 pub mod auto_dnd_while_playing;
 pub mod music_rich_presence;
 pub mod one_ping_per_dm;
+pub mod praise_god;
 pub mod streamer_mode_on_stream;
 pub mod more_vencord;
 
@@ -192,6 +193,7 @@ pub fn builtin() -> Vec<Box<dyn Plugin>> {
         Box::new(auto_dnd_while_playing::AutoDNDWhilePlaying),
         Box::new(music_rich_presence::MusicRichPresence),
         Box::new(one_ping_per_dm::OnePingPerDM),
+        Box::new(praise_god::PraiseGod),
         Box::new(streamer_mode_on_stream::StreamerModeOnStream),
         Box::new(more_vencord::IrcColors),
         Box::new(more_vencord::RoleColorEverywhere),

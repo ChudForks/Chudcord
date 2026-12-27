@@ -32,29 +32,12 @@ pub struct ReleaseNotes {
 }
 
 pub const NOTES: ReleaseNotes = ReleaseNotes {
-    version: "0.5.0",
+    version: "0.5.1",
     date: (2026, 12, 27),
-    sections: &[
-        Section {
-            kind: Kind::New,
-            changes: &[
-                ("This is Chudcord.", "RustCord under a name of its own, with its own logo, settings and updates."),
-                ("Server profiles.", "Pictures, banners, decorations and nicknames show as people set them for each server."),
-                ("Names that move.", "Neon, toon, pop, prism and gummy display names play as they do on Discord."),
-            ],
-        },
-        Section {
-            kind: Kind::Improved,
-            changes: &[
-                ("A window for your name's style.", "Every font, effect and colour beside a preview, limited-time fonts included: Settings → Profiles."),
-                ("A calmer Home button.", "In dark themes its tile is dark grey instead of white."),
-            ],
-        },
-        Section {
-            kind: Kind::Fixed,
-            changes: &[("Colours of display names.", "Dark ones show as the colour they are, not black, and prism and gummy fall as on Discord.")],
-        },
-    ],
+    sections: &[Section {
+        kind: Kind::New,
+        changes: &[("A new plugin: PraiseGod.", "A button in your DMs with 3935 sends \"praise God, fuck Dorian\". Turn it on in Settings → Rencord Plugins.")],
+    }],
 };
 
 #[cfg(test)]

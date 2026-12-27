@@ -160,6 +160,7 @@ mod team_message;
 pub mod whats_new;
 pub mod typed_shortcuts;
 pub mod toast;
+mod praise_god;
 mod translate_send;
 pub mod voice_message;
 pub mod fake_message_ui;

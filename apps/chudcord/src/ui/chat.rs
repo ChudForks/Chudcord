@@ -7091,6 +7091,8 @@ impl Chudcord {
         let has_uploads = self.uploads.get(&ch).is_some_and(|u| !u.is_empty());
         let mic = self.voice_message_button_shown(ch, channel, has_uploads);
         let translate = self.translate_button_shown();
+        let praise = self.praise_button_shown(ch, channel);
+        let mut send_praise = false;
         let (mut plus, mut emoji_at, mut upload_action, mut gif_at) = (None, None, None, None);
         let (mut gift, mut sticker_at) = (false, None);
         // The GIF / sticker / emoji buttons (clicks there toggle the picker).
@@ -7158,6 +7160,7 @@ impl Chudcord {
                         buttons += if fits { 1.0 } else { 0.0 };
                         fits
                     };
+                    let praise = fits(praise);
                     let gifts = fits(show.gift);
                     let translate = fits(translate);
                     let w = (ui.available_width() - (buttons * 40.0 + 12.0) - mic_room).max(60.0);
@@ -7305,6 +7308,11 @@ impl Chudcord {
                         let (r, b) = ui.allocate_exact_size(vec2(32.0, 56.0), Sense::click());
                         (r, b.on_hover_cursor(egui::CursorIcon::PointingHand))
                     };
+
+                    // The PraiseGod plugin's button, in the DM it is for.
+                    if praise {
+                        send_praise = self.praise_button(ui);
+                    }
 
                     // The Translate plugin's button (Vencord's chat bar buttons come first).
                     if translate {
@@ -7504,6 +7512,9 @@ impl Chudcord {
         }
         self.draft_seen = (ch, hash);
         self.drafts.insert(ch, draft);
+        if send_praise {
+            self.send_praise(ch);
+        }
         if let Some(action) = upload_action {
             self.apply_upload_action(ui.ctx(), ch, action);
         }
