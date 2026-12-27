@@ -1,5 +1,5 @@
 {
-    "version": "0.5.0",
+    "version": "0.5.1",
     "description": "A lightweight, native Discord client written in Rust (unofficial)",
     "homepage": "https://github.com/ChudForks/Chudcord",
     "license": {
@@ -9,8 +9,8 @@
     "notes": "Scoop keeps Chudcord up to date (scoop update chudcord); a copy installed this way doesn't update itself.",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/ChudForks/Chudcord/releases/download/v0.5.0/ChudcordSetup-0.5.0.exe#/dl.zip",
-            "hash": "f194dfb1283b3cb2d4b44b65baddd8811b5f1b11c41da5a67c68adbf14ee0944"
+            "url": "https://github.com/ChudForks/Chudcord/releases/download/v0.5.1/ChudcordSetup-0.5.1.exe#/dl.zip",
+            "hash": "b5385eb492343fc12145925f4121814692b2c836cdeed3e68cd7359f6e1bb0ec"
         }
     },
     "pre_install": "Remove-Item \"$dir\\chudcord-uninstall.exe\" -ErrorAction SilentlyContinue",
