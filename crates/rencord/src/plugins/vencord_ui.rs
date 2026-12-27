@@ -1,5 +1,5 @@
 //! More Vencord plugins drawn by the client itself (see [`super::ui_plugins`]
-//! for the pattern): RustCord looks each up by its `*_ID`; the switch, the
+//! for the pattern): Chudcord looks each up by its `*_ID`; the switch, the
 //! settings and the small rules live here.
 
 use crate::{Category, Plugin, PluginMeta, PluginSettings, SettingDef};
@@ -84,7 +84,7 @@ impl Plugin for RelationshipNotifier {
 
     fn settings(&self) -> Vec<SettingDef> {
         vec![
-            SettingDef::bool("offlineRemovals", "Changes while you were away", "Also tell you at start what went since RustCord last ran. Changes you made in another client count too.", true),
+            SettingDef::bool("offlineRemovals", "Changes while you were away", "Also tell you at start what went since Chudcord last ran. Changes you made in another client count too.", true),
             SettingDef::bool("friends", "Friends", "Tell you when someone is no longer your friend.", true),
             SettingDef::bool("friendRequestCancels", "Friend requests", "Tell you when someone takes back a friend request.", true),
             SettingDef::bool("servers", "Servers", "Tell you when you are no longer in a server.", true),

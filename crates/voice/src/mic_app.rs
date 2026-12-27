@@ -1,6 +1,6 @@
-// RustCord addition (not from Serein); MIT OR Apache-2.0 like the rest of the crate.
+// Chudcord addition (not from Serein); MIT OR Apache-2.0 like the rest of the crate.
 //! Live playback from another application, played into your own outgoing voice
-//! (RustCord's MicSoundboard plugin). The capture reuses the per-application isolation of
+//! (Chudcord's MicSoundboard plugin). The capture reuses the per-application isolation of
 //! Go Live's system audio (`screen/audio_linux.rs`, `screen/audio_windows.rs`): the
 //! application's own playback is recorded, mixed to mono at 48 kHz, scaled by the plugin's
 //! application volume and handed to the call's audio worker through the live ring in
@@ -28,7 +28,7 @@ pub(crate) fn start(shared: Arc<Shared>, app: &str, volume: f32) -> Result<AppAu
     let name = app.to_string();
     let thread_volume = volume.clone();
     let thread = std::thread::Builder::new()
-        .name("rustcord-mic-app".into())
+        .name("chudcord-mic-app".into())
         .spawn(move || {
             let mut mono = Vec::with_capacity(crate::screen::MAX_AUDIO_SAMPLES / 2);
             while let Some(chunk) = chunks.blocking_recv() {

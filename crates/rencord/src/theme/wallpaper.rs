@@ -59,7 +59,7 @@ fn uses(css: &str, name: &str) -> bool {
     css.match_indices("var(").any(|(i, _)| css[i + 4..].trim_start().strip_prefix(name).is_some_and(|rest| rest.trim_start().starts_with([')', ','])))
 }
 
-/// The first picture in a CSS value that RustCord can show: an https://
+/// The first picture in a CSS value that Chudcord can show: an https://
 /// link, or one in the theme itself. (No SVG: those are drawings for icons.)
 pub(super) fn picture_url(value: &str) -> Option<String> {
     let mut rest = value;

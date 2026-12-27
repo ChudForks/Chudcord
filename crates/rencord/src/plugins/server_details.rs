@@ -1,5 +1,5 @@
 //! ServerDetails, after the BetterDiscord plugin by DevilBro: more about a
-//! server in its server-list tooltip. RustCord draws it from what Discord
+//! server in its server-list tooltip. Chudcord draws it from what Discord
 //! already sent; nothing is fetched.
 
 use crate::{Category, Plugin, PluginMeta};

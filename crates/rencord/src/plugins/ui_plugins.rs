@@ -1,4 +1,4 @@
-//! Vencord plugins that change what RustCord draws. Like MessageSelect,
+//! Vencord plugins that change what Chudcord draws. Like MessageSelect,
 //! the client does the work (it looks each up by its `*_ID`); the plugin
 //! carries the switch, the settings and the small rules below.
 
@@ -110,7 +110,7 @@ impl Plugin for CallTimer {
 }
 
 /// The macOS UI theme's Dock on its own: the server list magnifies under
-/// the pointer whatever the UI theme. RustCord's own, no Vencord plugin.
+/// the pointer whatever the UI theme. Chudcord's own, no Vencord plugin.
 pub struct Dock;
 
 impl Plugin for Dock {

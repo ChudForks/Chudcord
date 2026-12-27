@@ -94,7 +94,7 @@ pub mod channel_kind {
         matches!(k, GUILD_FORUM | GUILD_MEDIA)
     }
     /// Kinds Discord's channel list shows (Guild Space, lobbies and kinds
-    /// newer than RustCord are left out, as Discord leaves out what it
+    /// newer than Chudcord are left out, as Discord leaves out what it
     /// doesn't know).
     pub fn is_listed(k: u8) -> bool {
         matches!(
@@ -105,7 +105,7 @@ pub mod channel_kind {
     pub fn is_voice(k: u8) -> bool {
         matches!(k, GUILD_VOICE | GUILD_STAGE_VOICE)
     }
-    /// Channels whose message history RustCord can show.
+    /// Channels whose message history Chudcord can show.
     pub fn is_text(k: u8) -> bool {
         matches!(k, GUILD_TEXT | DM | GROUP_DM | GUILD_ANNOUNCEMENT) || is_thread(k)
     }
@@ -510,6 +510,11 @@ pub struct User {
     pub collectibles: Option<Box<Collectibles>>,
     /// Nitro display name style (font, effect, colours).
     pub display_name_styles: Option<DisplayNameStyle>,
+    /// The picture they have in one server instead of their own (the server
+    /// and the picture's hash). Only on a copy of them made for that server
+    /// (`Store::user_in`): Discord never sends it here, and it isn't saved.
+    #[serde(skip)]
+    pub server_avatar: Option<Box<(Id, String)>>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -631,9 +636,10 @@ pub struct ProfileMember {
     pub joined_at: Option<String>,
     /// The display name style they set for this server (replaces their own there).
     pub display_name_styles: Option<DisplayNameStyle>,
-    /// Their picture and decoration for this server.
+    /// Their picture, decoration and nameplate for this server.
     pub avatar: Option<String>,
     pub avatar_decoration_data: Option<AvatarDecoration>,
+    pub collectibles: Option<Collectibles>,
 }
 
 impl ProfileMember {
@@ -811,6 +817,20 @@ impl UserProfile {
         Some(format!("https://cdn.discordapp.com/banners/{}/{hash}.{}?size=600", self.user.id, image_extension(&hash)))
     }
 
+    /// The banner they show in `guild`: the one they set for it, else their usual one.
+    pub fn banner_url_in(&self, guild: Option<Id>) -> Option<String> {
+        let theirs = self.guild_member_profile.as_ref().and_then(|p| p.banner.as_deref()).filter(|h| !h.is_empty());
+        match (guild, theirs) {
+            (Some(g), Some(hash)) => Some(format!("https://cdn.discordapp.com/guilds/{g}/users/{}/banners/{hash}.{}?size=600", self.user.id, image_extension(hash))),
+            _ => self.banner_url(),
+        }
+    }
+
+    /// The same without what belongs to the server it was asked for.
+    pub fn without_server(&self) -> Self {
+        Self { guild_member_profile: None, guild_member: None, guild_badges: Vec::new(), ..self.clone() }
+    }
+
     pub fn accent_color(&self) -> Option<u32> {
         self.user_profile.as_ref().and_then(|p| p.accent_color).or(self.user.accent_color)
     }
@@ -906,7 +926,15 @@ impl User {
         crate::looks::picture(self.id).map(String::from).or_else(|| self.real_avatar_url(size))
     }
 
+    /// Whether the picture they show (the server's, on a copy made for one) is animated.
+    pub fn avatar_moves(&self) -> bool {
+        self.server_avatar.as_ref().map(|s| &s.1).or(self.avatar.as_ref()).is_some_and(|h| h.starts_with("a_"))
+    }
+
     fn real_avatar_url(&self, size: u32) -> Option<String> {
+        if let Some((guild, hash)) = self.server_avatar.as_deref() {
+            return Some(format!("https://cdn.discordapp.com/guilds/{guild}/users/{}/avatars/{hash}.png?size={size}", self.id));
+        }
         self.avatar.as_ref().map(|hash| {
             format!(
                 "https://cdn.discordapp.com/avatars/{}/{}.png?size={}",
@@ -1077,6 +1105,9 @@ impl User {
 
     /// [`Self::avatar_animated`] as Discord has it: what a link to it leads to.
     pub fn real_avatar_animated(&self, size: u32) -> String {
+        if let Some((guild, hash)) = self.server_avatar.as_deref() {
+            return format!("https://cdn.discordapp.com/guilds/{guild}/users/{}/avatars/{hash}.{}?size={size}", self.id, image_extension(hash));
+        }
         match self.avatar.as_deref() {
             Some(h) if h.starts_with("a_") => format!("https://cdn.discordapp.com/avatars/{}/{h}.gif?size={size}", self.id),
             _ => self.real_avatar(size),
@@ -1449,7 +1480,7 @@ pub struct Attachment {
     #[serde(deserialize_with = "null_default")]
     pub flags: u64,
     /// The version of Discord's sensitive-media scan that looked at it: none
-    /// yet, or -1 once RustCord stopped waiting for one (as Discord web does).
+    /// yet, or -1 once Chudcord stopped waiting for one (as Discord web does).
     pub content_scan_version: Option<i64>,
 }
 
@@ -2187,7 +2218,7 @@ pub struct Upload {
 pub enum UploadData {
     Memory(std::sync::Arc<[u8]>),
     Disk(std::path::PathBuf),
-    /// A file RustCord made for the upload (a compressed copy), deleted once
+    /// A file Chudcord made for the upload (a compressed copy), deleted once
     /// the message box and any retry of the message let go of it.
     Temporary(std::sync::Arc<TempFile>),
 }

@@ -9,7 +9,7 @@ with LLVM exceptions) to validate and interpret external plugins.
 ## USRBG (the USRBG plugin)
 
 The USRBG plugin (`crates/rencord/src/plugins/usrbg.rs`) is an independent
-Rust implementation, ported for RustCord by MattiaPARRINELLO from the behaviour
+Rust implementation, ported for Chudcord by MattiaPARRINELLO from the behaviour
 of Vencord's
 [USRBG plugin](https://github.com/Vendicated/Vencord/tree/main/src/plugins/usrbg)
 (GPL-3.0, Copyright (c) 2023 Vendicated and contributors; authors AutumnVN,
@@ -23,21 +23,21 @@ belong to their respective users and the USRBG project.
 Rencord's `FakeMessage` plugin recreates the behaviour of
 [elioflex/fakeMessage](https://github.com/elioflex/fakeMessage), which is
 licensed under GPL-3.0-or-later. That licence is incompatible with
-RustCord's PolyForm Noncommercial licence, so no code was copied: the plugin
+Chudcord's PolyForm Noncommercial licence, so no code was copied: the plugin
 is an independent Rust implementation written from the original's documented
 behaviour and its author is credited in the plugin's `authors`.
 
 ## Serein
 
-Parts of RustCord are adapted from [Serein](https://github.com/ViceVerse-cz/Serein)
+Parts of Chudcord are adapted from [Serein](https://github.com/ViceVerse-cz/Serein)
 (commit a0e72cc), used under its MIT license (Serein is MIT OR Apache-2.0):
 
-| RustCord file | Adapted from |
+| Chudcord file | Adapted from |
 | --- | --- |
 | `crates/discord/src/fingerprint.rs` | `crates/client-core/src/fingerprint.rs` |
 | `crates/discord/src/settings_proto.rs` | `crates/discord-protocol/src/guild_folders.rs`, `activity_sharing.rs` |
-| `apps/rustcord/src/login_view.rs` | `crates/platform/src/lib.rs` (`LoginView`) |
-| `apps/rustcord/src/login-handoff.js` | `crates/platform/src/login-handoff.js` |
+| `apps/chudcord/src/login_view.rs` | `crates/platform/src/lib.rs` (`LoginView`) |
+| `apps/chudcord/src/login-handoff.js` | `crates/platform/src/login-handoff.js` |
 | `crates/voice/` (voice calls, Go Live) | `crates/discord-voice/`, `crates/client-core/src/screen.rs`, `crates/platform/src/audio.rs`, `apps/desktop/src/voice.rs` (Linux screen sharing from the later commit 5835bac); file-by-file list, changes and the licences of its dependencies (davey, openmls, hpke-rs under MPL-2.0, libopus, cpal, OpenH264, windows-capture, the GStreamer bindings…) in [`crates/voice/NOTICE.md`](crates/voice/NOTICE.md) |
 
 Design measurements for the profile card, upload tiles and dividers also follow Serein's UI.
@@ -70,14 +70,14 @@ Emoji images are [Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0), load
 
 ## emojibase
 
-`apps/rustcord/src/emoji_data.rs` (the emoji picker's list: Unicode's emoji in
+`apps/chudcord/src/emoji_data.rs` (the emoji picker's list: Unicode's emoji in
 order, by category, with the JoyPixels shortcode names Discord uses) is
 generated from [emojibase-data](https://github.com/milesj/emojibase) 17.0.0
 (MIT, Copyright (c) 2017-2019 Miles Johnson).
 
 ## emoji-data
 
-`apps/rustcord/src/shortcodes.rs` (emoji shortcode names) is generated from
+`apps/chudcord/src/shortcodes.rs` (emoji shortcode names) is generated from
 [iamcal/emoji-data](https://github.com/iamcal/emoji-data):
 
 ```
@@ -231,9 +231,9 @@ licence. Screen capture uses [windows-capture](https://github.com/NiiightmareXD/
 
 ## BoringSSL
 
-RustCord's connection to Discord (`crates/discord`: the API and the gateway) is made with
+Chudcord's connection to Discord (`crates/discord`: the API and the gateway) is made with
 [BoringSSL](https://boringssl.googlesource.com/boringssl), Google's TLS library, the one Chrome
-uses, so that the connection looks like the browser RustCord names. It is compiled from source by
+uses, so that the connection looks like the browser Chudcord names. It is compiled from source by
 the [btls-sys](https://github.com/0x676e67/btls) 0.5.6 crate and used through
 [wreq](https://github.com/0x676e67/wreq) 0.16.5 and wreq-util 0.2.1 (all Apache-2.0).
 BoringSSL is under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); its
@@ -246,26 +246,26 @@ The Translate plugin translates on your PC with [fxtranslate](https://github.com
 used unchanged under the [Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/); its source is
 at that address and on [crates.io](https://crates.io/crates/fxtranslate). The models it runs are
 Mozilla's [Firefox Translations models](https://github.com/mozilla/translations), also MPL-2.0. They
-are not in RustCord's download: `apps/rustcord/assets/translate/models.tsv` lists them (names, sizes
+are not in Chudcord's download: `apps/chudcord/assets/translate/models.tsv` lists them (names, sizes
 and SHA-256s, from Mozilla's Remote Settings), and each is fetched the first time it's needed.
 Which language a message is in is told, as Firefox Translations tells it, by fastText's language
 identification model `lid.176.ftz` ([fastText](https://fasttext.cc/docs/en/language-identification.html),
 Meta, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)), fetched the same way from
-Mozilla's Remote Settings and run by RustCord's own reader (`apps/rustcord/src/translate/langid.rs`);
+Mozilla's Remote Settings and run by Chudcord's own reader (`apps/chudcord/src/translate/langid.rs`);
 when it can't be downloaded, by [whatlang](https://github.com/greyblake/whatlang-rs) 0.18 (MIT).
 
 ## Unicode CLDR (dates and language names)
 
-`apps/rustcord/src/dates/cldr.rs` (month and weekday names, AM/PM words and date patterns for
+`apps/chudcord/src/dates/cldr.rs` (month and weekday names, AM/PM words and date patterns for
 Discord's 32 languages) is generated by `cldr.mjs` from the [Unicode CLDR](https://cldr.unicode.org)
 48 data in ICU 78.3, read through Node's `Intl`, and so are the Translate plugin's language names in
-`apps/rustcord/i18n/`. Unicode License v3:
+`apps/chudcord/i18n/`. Unicode License v3:
 Copyright © 1991-2025 Unicode, Inc. Unicode and the Unicode Logo are registered trademarks of
 Unicode, Inc. in the United States and other countries.
 
 ## Moment.js locales (dates)
 
-The relative day words in `apps/rustcord/src/dates.rs` ("Today at", "gestern um", "ayer a las"…,
+The relative day words in `apps/chudcord/src/dates.rs` ("Today at", "gestern um", "ayer a las"…,
 which Discord web takes from moment.js) are copied from [Moment.js](https://momentjs.com)'s locale
 files, MIT licensed: Copyright (c) JS Foundation and other contributors.
 
@@ -274,15 +274,15 @@ files, MIT licensed: Copyright (c) JS Foundation and other contributors.
 `crates/nowplaying-mac-helper` reads macOS's Now Playing the way
 [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) does (BSD-3-Clause, by
 Jonas van den Berg and contributors): from inside Apple's `/usr/bin/perl`, with the MediaRemote
-function names it declares. The code is RustCord's own.
+function names it declares. The code is Chudcord's own.
 
 ## Simple Icons
 
-The platform logos directly in `apps/rustcord/assets/connections/` (the `.svg` files shown
+The platform logos directly in `apps/chudcord/assets/connections/` (the `.svg` files shown
 beside profile connections and in "Member Since") are from [Simple Icons](https://simpleicons.org)
 13.21.0, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 (Its `add/` and `tile/` folders are covered under "Discord's artwork and fonts" below.)
-The logos themselves remain trademarks of their owners; RustCord only uses them
+The logos themselves remain trademarks of their owners; Chudcord only uses them
 to say which service an account is on, as Discord does.
 
 ## eframe, egui_glow, egui-winit and epaint
@@ -297,7 +297,7 @@ each folder), changed so text looks as it does in Chrome and so the window costs
   the parts of a frame that stay as they were keep their triangles (`meshes.rs`), raw mouse
   motion and most of the pointer's moves no longer wake a frame (`pointer.rs`), new pictures of
   what plays are drawn without the UI's code (`App::show_pictures`), and windows are drawn with
-  Direct3D 11 on Windows (`graphics.rs`, through RustCord's own `crates/egui-d3d11`).
+  Direct3D 11 on Windows (`graphics.rs`, through Chudcord's own `crates/egui-d3d11`).
 - egui_glow (`src/painter.rs`, `src/shader/fragment.glsl`): the font atlas's coverage gamma
   (0.45 in the atlas, 0.40 applied in the shader), LCD subpixel text through dual-source
   blending (GLSL 3.30), a mipmap bias for downscaled images, a frame's meshes uploaded in one
@@ -322,33 +322,33 @@ text is in the folder), changed so that microphone sound Windows flags as silent
 
 ## Discord's artwork and fonts
 
-RustCord reproduces Discord's interface, and these files are Discord's (or its licensors')
-own work. They are **not** covered by RustCord's licence and no licence to them
+Chudcord reproduces Discord's interface, and these files are Discord's (or its licensors')
+own work. They are **not** covered by Chudcord's licence and no licence to them
 is granted here:
 
-- `apps/rustcord/fonts/discord-icons.ttf` and `fonts/discord-icons-src/discord_icons.json`:
+- `apps/chudcord/fonts/discord-icons.ttf` and `fonts/discord-icons-src/discord_icons.json`:
   Discord's interface icons (SVG paths read from its web client).
-- `apps/rustcord/assets/add-server/`, `assets/boosts/`, `assets/group-dm/`,
+- `apps/chudcord/assets/add-server/`, `assets/boosts/`, `assets/group-dm/`,
   `assets/server-tag/`, and `assets/connections/add/` and `tile/`: Discord's artwork and its
   platform icons (the logos are trademarks of their owners).
-- `apps/rustcord/assets/call/`, `keyboard-combos/`, `sensitive/` and `standing/`: Discord's
+- `apps/chudcord/assets/call/`, `keyboard-combos/`, `sensitive/` and `standing/`: Discord's
   interface icons and artwork.
 
-RustCord's own logo (`apps/rustcord/assets/rustcord.*`, `icon-256.png`) is under RustCord's
-licence. Emoji images and Discord's notification sounds are not in the repository: they are
+Chudcord's own logo (`apps/chudcord/assets/chudcord.*`, `icon-256.png`, `app-icons/`) takes the place
+of RustCord's and isn't part of RustCord. Emoji images and Discord's notification sounds are not in the repository: they are
 loaded from jsDelivr and discord.com when needed. Neither are the fonts gg sans (Discord),
-Ginto Nord (Dinamo) and Pricedown (Typodermic): RustCord downloads the files Discord's web
+Ginto Nord (Dinamo) and Pricedown (Typodermic): Chudcord downloads the files Discord's web
 client uses from discord.com when it first starts, and keeps them on the user's PC
-(`apps/rustcord/src/discord_fonts.rs`, which unpacks them with
+(`apps/chudcord/src/discord_fonts.rs`, which unpacks them with
 [wuff](https://github.com/nicoburns/wuff), MIT).
 
 ## Fonts under the SIL Open Font License
 
-`apps/rustcord/fonts/hanken-grotesk/` is RustCord's built-in font: Hanken Grotesk 3.013,
+`apps/chudcord/fonts/hanken-grotesk/` is Chudcord's built-in font: Hanken Grotesk 3.013,
 Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk),
-scaled and spaced for RustCord by the `build.py` beside it.
+scaled and spaced for Chudcord by the `build.py` beside it.
 
-`apps/rustcord/fonts/dns/` holds the display-name fonts, renamed builds made for Discord:
+`apps/chudcord/fonts/dns/` holds the display-name fonts, renamed builds made for Discord:
 
 | File | Copyright |
 | --- | --- |

@@ -432,7 +432,7 @@ impl Plugin for FakeMessage {
             SettingDef::bool(
                 PERSIST,
                 "Persist fake messages",
-                "Keep fake messages after restarting RustCord",
+                "Keep fake messages after restarting Chudcord",
                 true,
             ),
             SettingDef::bool(

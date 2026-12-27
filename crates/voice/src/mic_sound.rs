@@ -1,6 +1,6 @@
-// RustCord addition (not from Serein); MIT OR Apache-2.0 like the rest of the crate.
+// Chudcord addition (not from Serein); MIT OR Apache-2.0 like the rest of the crate.
 //! Soundboard sounds and live application audio played into your own outgoing voice
-//! (RustCord's MicSoundboard plugin), for calls where Discord's soundboard can't be used.
+//! (Chudcord's MicSoundboard plugin), for calls where Discord's soundboard can't be used.
 //!
 //! The client decodes a sound before it plays (mono, 48 kHz, its volume applied) and
 //! hands the finished buffer over through a preallocated ring; live application audio

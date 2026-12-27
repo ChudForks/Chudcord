@@ -3,7 +3,7 @@
 //!
 //! The client builds the activity with [`activity`] when the plugin's
 //! settings change, resolves its pictures through Discord's application
-//! asset endpoints (see `apps/rustcord/src/backend.rs`), and puts it in the
+//! asset endpoints (see `apps/chudcord/src/backend.rs`), and puts it in the
 //! gateway presence beside the other activities.
 
 use crate::{Category, Plugin, PluginMeta, PluginSettings, SettingDef};

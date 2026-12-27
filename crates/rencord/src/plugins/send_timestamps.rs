@@ -2,7 +2,7 @@
 //! message into a Discord timestamp for today, or tomorrow if that time has
 //! already passed.
 //!
-//! Vencord also adds a chat-bar button with a date picker; RustCord has no
+//! Vencord also adds a chat-bar button with a date picker; Chudcord has no
 //! chat-bar button API yet, so only the text shortcut is ported.
 
 use crate::{Category, Cx, Plugin, PluginMeta, SettingDef};

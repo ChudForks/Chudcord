@@ -102,7 +102,7 @@ impl Plugin for MessageLogger {
     fn settings(&self) -> Vec<SettingDef> {
         vec![
             SettingDef::select("retention", "Keep entries in the log window", "Choosing a duration saves message text and authors in plain text in the Rencord config file on this PC. Choose until close to remove the saved log.", "session",
-                &[("session", "Until RustCord closes"), ("1", "1 day"), ("7", "7 days"), ("30", "30 days"), ("forever", "Forever")]),
+                &[("session", "Until Chudcord closes"), ("1", "1 day"), ("7", "7 days"), ("30", "30 days"), ("forever", "Forever")]),
             SettingDef::number("limit", "Maximum log entries", "Older entries leave the log first. This does not change the messages shown in chat.", 500.0, 1.0, 2000.0),
             SettingDef::select("deleteStyle", "Deleted message style", "How deleted messages are shown.", "text", DELETE_STYLES),
             SettingDef::bool("logDeletes", "Log deleted messages", "Keep messages after they're deleted.", true),

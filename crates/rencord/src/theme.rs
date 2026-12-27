@@ -1,7 +1,7 @@
 //! Vencord / BetterDiscord theme translator.
 //!
 //! Discord themes are CSS, and most of what they change is a set of CSS custom
-//! properties (`--background-primary`, `--text-normal`, …). RustCord has no
+//! properties (`--background-primary`, `--text-normal`, …). Chudcord has no
 //! CSS engine, but it can read those variables, resolve `var()`, `calc()`,
 //! `hsl()` and friends, and map the results onto its native palette. The
 //! font a theme names is read too (`font-family`, `--font-primary`) and
@@ -91,7 +91,7 @@ pub struct Translation {
     /// the server list's, channel list's and chat's slots are what each
     /// shows over the wallpaper, alpha kept, and the user panel's, message
     /// box's, messages', menus' and embeds' lie on one of those. False: the
-    /// surfaces' alpha means nothing (RustCord makes them see-through itself).
+    /// surfaces' alpha means nothing (Chudcord makes them see-through itself).
     pub see_through: bool,
     /// The theme clears the page's own background and lays no wallpaper on
     /// it (Discord Mica and other themes made for BetterDiscord's and
@@ -103,7 +103,7 @@ pub struct Translation {
     pub backdrop: Backdrop,
 }
 
-/// A `backdrop-filter`'s share RustCord can copy: the wallpaper behind the
+/// A `backdrop-filter`'s share Chudcord can copy: the wallpaper behind the
 /// panels never moves, so the filter is applied to the picture once, when
 /// it loads, instead of every frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -192,12 +192,12 @@ pub fn extract_imports(css: &str) -> Vec<String> {
     out
 }
 
-/// [`translate_for`] RustCord's default base theme, Dark.
+/// [`translate_for`] Chudcord's default base theme, Dark.
 pub fn translate(css: &str) -> Translation {
     translate_for(css, "dark")
 }
 
-/// The theme's colours over `base`, RustCord's base theme ("dark", "ash",
+/// The theme's colours over `base`, Chudcord's base theme ("dark", "ash",
 /// "onyx" or "light"): where a theme gives each of Discord's themes colours
 /// of their own, the base's are used.
 pub fn translate_for(css: &str, base: &str) -> Translation {
@@ -233,7 +233,7 @@ pub fn translate_for(css: &str, base: &str) -> Translation {
     }
     surfaces::translate(&rules, class, &vars, &mut t);
     if t.wallpaper.is_none() {
-        // (Laid on elements RustCord can't follow: known by its name.)
+        // (Laid on elements Chudcord can't follow: known by its name.)
         t.wallpaper = wallpaper::guessed(&css, &vars);
         t.clear_window &= t.wallpaper.is_none();
     }
@@ -244,7 +244,7 @@ pub fn translate_for(css: &str, base: &str) -> Translation {
 
 /// A theme's own settings for sizes (`--app-margin: 24px`,
 /// `--message-radius: 18px`): listed with what couldn't be translated, as
-/// RustCord draws its own layout.
+/// Chudcord draws its own layout.
 fn layout_warnings(vars: &HashMap<String, String>, warnings: &mut Vec<String>) {
     const WORDS: [&str; 5] = ["margin", "radius", "padding", "spacing", "gap"];
     const ENDS: [&str; 3] = ["-width", "-height", "-size"];
@@ -256,7 +256,7 @@ fn layout_warnings(vars: &HashMap<String, String>, warnings: &mut Vec<String>) {
         .collect();
     found.sort();
     for (name, value) in found {
-        warnings.push(format!("{name}: \"{}\" is layout, which RustCord draws its own way", value.trim()));
+        warnings.push(format!("{name}: \"{}\" is layout, which Chudcord draws its own way", value.trim()));
     }
 }
 
@@ -294,7 +294,7 @@ fn is_root_like(selector: &str) -> bool {
     })
 }
 
-/// The class Discord's web client gives the page for a RustCord base theme
+/// The class Discord's web client gives the page for a Chudcord base theme
 /// (see `style::PRESETS`: Discord's Dark is `.theme-darker`).
 fn base_class(base: &str) -> &'static str {
     match base {
@@ -346,7 +346,7 @@ fn collect_vars(css: &[Rule], class: &str) -> HashMap<String, String> {
 }
 
 /// The fonts a theme asks for, as `font-family` lists in CSS order, before
-/// anything is looked up. Empty: RustCord's own.
+/// anything is looked up. Empty: Chudcord's own.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Fonts {
     /// The text font.
@@ -669,7 +669,7 @@ fn parse_color_in(input: &str, depth: u8) -> Option<Rgba> {
 /// CSS's relative colour syntax, which ClearVision writes every colour in:
 /// `hsl(from <colour> h calc(1 * s) l / alpha)`, where the letters stand
 /// for the channels of the colour after `from`. `None`: not that syntax
-/// (`Some(None)`: that syntax, but not a colour RustCord can read).
+/// (`Some(None)`: that syntax, but not a colour Chudcord can read).
 fn relative_color(s: &str, depth: u8) -> Option<Option<Rgba>> {
     let open = s.find('(')?;
     let func = s[..open].trim();
@@ -1200,7 +1200,7 @@ mod tests {
         assert_eq!(t.fonts.text, list(&["D"]));
         let t = translate("body { font-family: A; } .theme-light { --font-primary: B; }");
         assert_eq!(t.fonts.text, list(&["A"]));
-        // Rules for other elements don't set RustCord's font.
+        // Rules for other elements don't set Chudcord's font.
         assert!(translate(".message { font-family: A; } h1 { font-family: B }").fonts.text.is_empty());
         // Names stay names: whitespace folded, the absurd dropped.
         assert_eq!(families(&format!("  Comic   Sans MS ,, {} ", "x".repeat(65))), list(&["Comic Sans MS"]));

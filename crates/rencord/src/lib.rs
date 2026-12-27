@@ -1,6 +1,6 @@
 //! # Rencord
 //!
-//! RustCord's built-in client-mod system: a native take on Vencord.
+//! Chudcord's built-in client-mod system: a native take on Vencord.
 //!
 //! Vencord plugins patch Discord's web bundle and React tree, which a native
 //! client doesn't have. Rencord instead exposes typed hooks at the points
@@ -42,7 +42,7 @@ pub struct PluginMeta {
 pub enum Category {
     /// Writing, reading and keeping messages.
     Chat,
-    /// How RustCord looks.
+    /// How Chudcord looks.
     Appearance,
     ServersAndChannels,
     FriendsAndProfiles,
@@ -112,7 +112,7 @@ pub enum ActionOutcome {
     CopyText(String),
     /// Translate the message's text on this PC, or with `online` by MyMemory
     /// and Google: from a language tag ("pt") or the one it's in (`None`),
-    /// into one or RustCord's language (`None`). It takes the text's place, or
+    /// into one or Chudcord's language (`None`). It takes the text's place, or
     /// with `below` shows under it.
     Translate { from: Option<String>, to: Option<String>, below: bool, online: bool },
 }
@@ -170,7 +170,7 @@ pub trait Plugin: Send + Any {
         DeleteAction::Remove
     }
 
-    /// RustCord is about to send a typing indicator. Return `false` to suppress it.
+    /// Chudcord is about to send a typing indicator. Return `false` to suppress it.
     fn typing(&mut self, _cx: &Cx, _channel: Id) -> bool {
         true
     }
@@ -192,7 +192,7 @@ pub trait Plugin: Send + Any {
     }
 }
 
-/// How often a plugin's own code ran since RustCord started, and how long
+/// How often a plugin's own code ran since Chudcord started, and how long
 /// that took.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Used {
@@ -373,7 +373,7 @@ impl Rencord {
         }
     }
 
-    /// Safe Mode: RustCord's own look until the next start. The theme and
+    /// Safe Mode: Chudcord's own look until the next start. The theme and
     /// QuickCSS that were picked stay saved.
     pub fn pause_theme(&mut self) {
         let base = self.theme.base.clone();

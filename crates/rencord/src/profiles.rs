@@ -21,7 +21,7 @@ fn secret(name: &str) -> bool {
     ["key", "token", "password", "secret", "credential", "cookie", "webhook", "auth"].iter().any(|s| name.contains(s))
 }
 
-/// `rencord.json` for a backup of RustCord's settings: without API keys and
+/// `rencord.json` for a backup of Chudcord's settings: without API keys and
 /// other secrets, and without what plugins recorded.
 pub fn for_backup(file: &[u8]) -> Option<Vec<u8>> {
     let mut config: ConfigFile = serde_json::from_slice(file).ok()?;

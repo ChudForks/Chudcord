@@ -1,26 +1,26 @@
 #!/bin/sh
-# Installs RustCord for you only (no root needed): the program in ~/.local/bin,
-# plus its entry and icon in the app menu. Run it again to update; RustCord also
+# Installs Chudcord for you only (no root needed): the program in ~/.local/bin,
+# plus its entry and icon in the app menu. Run it again to update; Chudcord also
 # updates itself from then on (Settings > About), as it finds the program it
-# should replace in ~/.local/share/rustcord/install-path.
+# should replace in ~/.local/share/chudcord/install-path.
 # `./install.sh --uninstall` removes it again.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 bin="${XDG_BIN_HOME:-$HOME/.local/bin}"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
-icon="$data/icons/hicolor/256x256/apps/rustcord.png"
-entry="$data/applications/rustcord.desktop"
-record="$data/rustcord/install-path"
-# Written by RustCord's "Automatically open RustCord when your computer starts up".
-autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/rustcord.desktop"
+icon="$data/icons/hicolor/256x256/apps/chudcord.png"
+entry="$data/applications/chudcord.desktop"
+record="$data/chudcord/install-path"
+# Written by Chudcord's "Automatically open Chudcord when your computer starts up".
+autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/chudcord.desktop"
 
 if [ "${1:-}" = "--uninstall" ]; then
-    # (The second icon: the usual one, kept while RustCord's settings have another one picked.)
-    rm -f "$bin/rustcord" "$entry" "$icon" "$(dirname "$icon")/.rustcord.png.usual" "$record" "$autostart"
+    # (The second icon: the usual one, kept while Chudcord's settings have another one picked.)
+    rm -f "$bin/chudcord" "$entry" "$icon" "$(dirname "$icon")/.chudcord.png.usual" "$record" "$autostart"
     rmdir "$(dirname "$record")" 2>/dev/null || true
-    echo "RustCord is uninstalled. Your settings and login stay in ~/.config/rustcord,"
-    echo "~/.cache/rustcord and your keyring until you delete them."
+    echo "Chudcord is uninstalled. Your settings and login stay in ~/.config/chudcord,"
+    echo "~/.cache/chudcord and your keyring until you delete them."
     exit 0
 fi
 
@@ -44,27 +44,27 @@ new_menu_folder=
 
 mkdir -p "$bin" "$(dirname "$icon")" "$(dirname "$entry")" "$(dirname "$record")"
 # Copied beside the old program and renamed over it, which works while
-# RustCord is running (it carries on with the old one until it restarts).
-install -m 755 "$here/rustcord" "$bin/.rustcord.new"
-mv -f "$bin/.rustcord.new" "$bin/rustcord"
-printf '%s\n' "$bin/rustcord" > "$record"
-install -m 644 "$here/rustcord.png" "$icon"
-sed "s|^Exec=rustcord|Exec=\"$bin/rustcord\"|" "$here/rustcord.desktop" > "$entry"
+# Chudcord is running (it carries on with the old one until it restarts).
+install -m 755 "$here/chudcord" "$bin/.chudcord.new"
+mv -f "$bin/.chudcord.new" "$bin/chudcord"
+printf '%s\n' "$bin/chudcord" > "$record"
+install -m 644 "$here/chudcord.png" "$icon"
+sed "s|^Exec=chudcord|Exec=\"$bin/chudcord\"|" "$here/chudcord.desktop" > "$entry"
 chmod 644 "$entry"
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$(dirname "$entry")" || true
 
-echo "RustCord is installed: find it in your app menu, or run $bin/rustcord"
+echo "Chudcord is installed: find it in your app menu, or run $bin/chudcord"
 echo "It keeps itself up to date (turn that off in Settings > About)."
 if [ -n "$new_menu_folder" ]; then
     echo "If it isn't in your app menu yet, log out and back in."
 fi
 
-# RustCord keeps the login in the desktop's keyring (the Secret Service, which
+# Chudcord keeps the login in the desktop's keyring (the Secret Service, which
 # GNOME Keyring and KDE Wallet provide). Without one, every start asks for a login.
 names=$(bus_names)
 if [ -n "$names" ] && ! printf '%s\n' "$names" | grep -q 'org\.freedesktop\.secrets'; then
     echo
-    echo "No keyring is running, so RustCord can't save your login and will ask you to"
+    echo "No keyring is running, so Chudcord can't save your login and will ask you to"
     echo "log in every time it starts. Install one, then log out and back in:"
     echo
     if command -v apt-get >/dev/null 2>&1; then

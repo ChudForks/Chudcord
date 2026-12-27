@@ -1,5 +1,5 @@
 //! A theme that colours Discord only through its class names, on elements
-//! RustCord has no match for (`.scroller_…`, `.container_…`, icons by the
+//! Chudcord has no match for (`.scroller_…`, `.container_…`, icons by the
 //! dozen), as Dark+ does: its look is still a few colours repeated
 //! all over. When neither the variables nor `surfaces` found a colour for
 //! the chat, the colours the theme paints most often stand in wherever it
@@ -115,7 +115,7 @@ mod tests {
     use crate::theme::translate_for;
 
     /// The shape of Dark+: its palette in variables of its own, painted on
-    /// elements RustCord has no match for.
+    /// elements Chudcord has no match for.
     fn class_theme(bg: &str) -> String {
         let mut css = format!(":root {{ --t-bg: {bg}; --t-bg2: #302f2f; --t-sec: #bb86fc; --t-links: #cdaef3; }}\n");
         for i in 0..10 {

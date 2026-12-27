@@ -1,6 +1,6 @@
 //! Translate: Vencord's Translate, done on this PC. "Translate" on a
 //! message's menu or hover bar shows its text in your language, in place of
-//! the original (or, with a setting, under it as Vencord does). RustCord
+//! the original (or, with a setting, under it as Vencord does). Chudcord
 //! runs the translation itself, with Firefox's offline translation models:
 //! no message is sent to a translation service, and each language's model
 //! is downloaded once.
@@ -95,8 +95,8 @@ pub const LANGUAGES: &[(&str, &str)] = &[
     ("vi", "Vietnamese"),
 ];
 
-/// The "Translate into" choices: RustCord's language, then every language.
-pub static TARGETS: [(&str, &str); LANGUAGES.len() + 1] = with_first(("auto", "RustCord's language"));
+/// The "Translate into" choices: Chudcord's language, then every language.
+pub static TARGETS: [(&str, &str); LANGUAGES.len() + 1] = with_first(("auto", "Chudcord's language"));
 /// The "Translate from" choices: whatever the message is in, then every language.
 pub static SOURCES: [(&str, &str); LANGUAGES.len() + 1] = with_first(("auto", "Detect the language"));
 

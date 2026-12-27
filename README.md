@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="apps/rustcord/assets/rustcord.svg" width="128" alt="RustCord logo">
+<img src="apps/chudcord/assets/chudcord.svg" width="128" alt="Chudcord logo">
 
-# RustCord
+# Chudcord
 
 **A lightweight, native Discord client for Windows, Linux and macOS, written in Rust.**<br>
 No Electron, no browser engine: one small program that looks and feels like Discord.
@@ -17,24 +17,19 @@ No Electron, no browser engine: one small program that looks and feels like Disc
 <a href="#architecture">🏗️ Architecture</a> •
 <a href="#faq">❓ FAQ</a>
 
-[![Release](https://img.shields.io/github/v/release/VRonGitHub/RustCord?label=release&color=5865F2)](https://github.com/VRonGitHub/RustCord/releases)
-[![Downloads](https://img.shields.io/github/downloads/VRonGitHub/RustCord/total?color=3ba55c)](https://github.com/VRonGitHub/RustCord/releases)
-[![Stars](https://img.shields.io/github/stars/VRonGitHub/RustCord?style=flat&logo=github&color=f0b232)](https://github.com/VRonGitHub/RustCord/stargazers)
 ![Rust](https://img.shields.io/badge/rust-1.98%2B-e67e22?logo=rust)
 ![UI](https://img.shields.io/badge/ui-egui%20%2F%20Direct3D%20%26%20OpenGL-eb459e)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20(experimental)-0078d6)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-ed4245)](LICENSE)
 
-<a href="https://buymeacoffee.com/vr_official"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="44" alt="Fund RustCord on Buy Me a Coffee"></a>
+<sub>A rebranded version of <a href="https://github.com/VRonGitHub/RustCord">RustCord</a> by VRonGitHub, whose work this is.</sub>
 
-<sub>Donations fund RustCord's development. <a href="https://rustcord.app/donate">See the goal and who has donated.</a></sub>
-
-<img src="docs/screenshots/chat.png" width="900" alt="RustCord showing a server's chat, channel list and member list">
+<img src="docs/screenshots/chat.png" width="900" alt="Chudcord showing a server's chat, channel list and member list">
 
 </div>
 
 > [!WARNING]
-> **Discord can suspend your account for using RustCord.** It is unofficial and not made or
+> **Discord can suspend your account for using Chudcord.** It is unofficial and not made or
 > endorsed by Discord, and third-party clients are against Discord's Terms of Service. Some
 > accounts have been signed out everywhere and disabled right after logging in, sending a friend
 > request, blocking someone or joining a server. Usually an email from Discord then asks for a
@@ -45,22 +40,11 @@ No Electron, no browser engine: one small program that looks and feels like Disc
 <a id="downloads"></a>
 ## 📦 Downloads
 
-Download RustCord from its website, **[rustcord.app](https://rustcord.app/download)**, or
-from the [Releases](https://github.com/VRonGitHub/RustCord/releases) page, which has every
-file and checksum. Only download it from those two: other sites that offer it, such as
-rustcord.net, are fakes, and that one spreads malware.
-
-Releases from 0.4.48 on can't be changed once published and come with GitHub's release
-attestation, so with the [GitHub CLI](https://cli.github.com) you can check that a file is
-exactly the one published here:
-
-```sh
-gh release verify-asset v<version> <file> -R VRonGitHub/RustCord
-```
-
-Betas (such as 0.4.50-beta.1) are GitHub pre-releases: early builds of the next version, which
-can have bugs. An installed RustCord only updates to them with **Settings → About → Get beta
-updates** on, and the next full release replaces a beta either way.
+> [!NOTE]
+> Chudcord has no releases, website or packages of its own yet: [build it from source](#quick-start).
+> The files named below are what this repository's build scripts and workflows make. Links to
+> GitHub, `rustcord.app` and the AUR lead to RustCord, the original, and what you download there
+> is RustCord. Without releases Chudcord doesn't update itself either, whatever it says below.
 
 ### 🪟 Windows
 
@@ -68,17 +52,17 @@ Windows 10 (1903 or newer) or Windows 11. No administrator rights needed.
 
 #### Option 1 — The installer
 
-Download **`RustCordSetup-<version>.exe`** from
+Download **`ChudcordSetup-<version>.exe`** from
 [Releases](https://github.com/VRonGitHub/RustCord/releases/latest) and run it.
-On Windows on ARM, use **`RustCordSetup-<version>-arm64.exe`**.
+On Windows on ARM, use **`ChudcordSetup-<version>-arm64.exe`**.
 
 - The installer isn't code-signed, so SmartScreen may warn the first time: **More info → Run anyway**.
-- RustCord then keeps itself up to date (turn that off in **Settings → About**). Running a newer
+- Chudcord then keeps itself up to date (turn that off in **Settings → About**). Running a newer
   installer updates it too, and your settings and login stay.
 - To check your download against its `.sha256` file, in PowerShell:
 
   ```powershell
-  (Get-FileHash -Algorithm SHA256 .\RustCordSetup-<version>.exe).Hash
+  (Get-FileHash -Algorithm SHA256 .\ChudcordSetup-<version>.exe).Hash
   ```
 
 #### Option 2 — Scoop
@@ -86,11 +70,11 @@ On Windows on ARM, use **`RustCordSetup-<version>-arm64.exe`**.
 With [Scoop](https://scoop.sh), in PowerShell:
 
 ```powershell
-scoop bucket add rustcord https://github.com/VRonGitHub/RustCord
-scoop install rustcord/rustcord
+scoop bucket add chudcord https://github.com/VRonGitHub/RustCord
+scoop install chudcord/chudcord
 ```
 
-Scoop keeps that copy up to date, with `scoop update rustcord`.
+Scoop keeps that copy up to date, with `scoop update chudcord`.
 
 ### 🐧 Linux (experimental)
 
@@ -106,61 +90,61 @@ sudo dnf install webkit2gtk4.1         # Fedora
 sudo pacman -S webkit2gtk-4.1          # Arch
 ```
 
-#### Step 2 — Install RustCord
+#### Step 2 — Install Chudcord
 
-**AppImage.** Download **`RustCord-<version>-linux-x86_64.AppImage`** from
+**AppImage.** Download **`Chudcord-<version>-linux-x86_64.AppImage`** from
 [Releases](https://github.com/VRonGitHub/RustCord/releases/latest) (on ARM64,
-**`RustCord-<version>-linux-aarch64.AppImage`**), make it executable and start it:
+**`Chudcord-<version>-linux-aarch64.AppImage`**), make it executable and start it:
 
 ```sh
-chmod +x RustCord-<version>-linux-x86_64.AppImage
-./RustCord-<version>-linux-x86_64.AppImage
+chmod +x Chudcord-<version>-linux-x86_64.AppImage
+./Chudcord-<version>-linux-x86_64.AppImage
 ```
 
 It uses the system's WebKitGTK 4.1 from step 1 and the system's GStreamer. It doesn't install
 itself in the app menu or update itself: replace the file with a newer release to update. Check
-it first with `sha256sum -c RustCord-<version>-linux-x86_64.AppImage.sha256`.
+it first with `sha256sum -c Chudcord-<version>-linux-x86_64.AppImage.sha256`.
 
-**Tarball with `install.sh`.** Download **`RustCord-<version>-linux-x86_64.tar.gz`** from
+**Tarball with `install.sh`.** Download **`Chudcord-<version>-linux-x86_64.tar.gz`** from
 [Releases](https://github.com/VRonGitHub/RustCord/releases/latest), unpack it and run
-`install.sh`. On ARM64, use **`RustCord-<version>-linux-aarch64.tar.gz`** and `aarch64` in
-place of `x86_64` below. The script installs RustCord for your account only (no root) and adds
+`install.sh`. On ARM64, use **`Chudcord-<version>-linux-aarch64.tar.gz`** and `aarch64` in
+place of `x86_64` below. The script installs Chudcord for your account only (no root) and adds
 it to your app menu:
 
 ```sh
-tar -xzf RustCord-<version>-linux-x86_64.tar.gz
-cd RustCord-<version>-linux-x86_64
+tar -xzf Chudcord-<version>-linux-x86_64.tar.gz
+cd Chudcord-<version>-linux-x86_64
 ./install.sh
 ```
 
-- RustCord installed this way keeps itself up to date (turn that off in **Settings → About**).
+- Chudcord installed this way keeps itself up to date (turn that off in **Settings → About**).
 - `./install.sh --uninstall` removes it again.
 - To check your download first:
 
   ```sh
-  sha256sum -c RustCord-<version>-linux-x86_64.tar.gz.sha256
+  sha256sum -c Chudcord-<version>-linux-x86_64.tar.gz.sha256
   ```
 
 #### Flatpak (built from this repository)
 
-The Flatpak manifest is `packaging/flatpak/app.rustcord.RustCord.yaml`. RustCord isn't on
+The Flatpak manifest is `packaging/flatpak/app.chudcord.Chudcord.yaml`. Chudcord isn't on
 Flathub, but it can be built and installed locally, or exported as a single-file bundle. Its
 runtime brings WebKitGTK 4.1 and GStreamer, so step 1 isn't needed.
 
 ```sh
 flatpak install --user flathub org.gnome.Platform//50 org.gnome.Sdk//50 org.freedesktop.Sdk.Extension.rust-stable//25.08 org.freedesktop.Sdk.Extension.llvm22//25.08
-flatpak-builder --user --install --force-clean build-flatpak packaging/flatpak/app.rustcord.RustCord.yaml
-flatpak run app.rustcord.RustCord
+flatpak-builder --user --install --force-clean build-flatpak packaging/flatpak/app.chudcord.Chudcord.yaml
+flatpak run app.chudcord.Chudcord
 ```
 
 To make a bundle to share:
 
 ```sh
-flatpak-builder --user --force-clean --repo=flatpak-repo build-flatpak packaging/flatpak/app.rustcord.RustCord.yaml
-flatpak build-bundle flatpak-repo RustCord-<version>-linux-x86_64.flatpak app.rustcord.RustCord
+flatpak-builder --user --force-clean --repo=flatpak-repo build-flatpak packaging/flatpak/app.chudcord.Chudcord.yaml
+flatpak build-bundle flatpak-repo Chudcord-<version>-linux-x86_64.flatpak app.chudcord.Chudcord
 ```
 
-Like the AppImage, it doesn't update itself (RustCord's updater only replaces the `install.sh`
+Like the AppImage, it doesn't update itself (Chudcord's updater only replaces the `install.sh`
 copy); a Flatpak installed from a repository is updated by `flatpak update`.
 The build needs flatpak-builder 1.4 or newer, and the internet: it downloads the Rust crates
 `Cargo.lock` names.
@@ -175,12 +159,12 @@ community packs from this download, with your AUR helper (it brings WebKitGTK al
 yay -S rustcord-bin
 ```
 
-A copy from a package manager is updated by the package manager instead of by RustCord.
+A copy from a package manager is updated by the package manager instead of by Chudcord.
 
 #### Good to know
 
 - **Your login** is kept in your desktop's keyring (GNOME Keyring or KDE Wallet). Some desktops,
-  such as Lubuntu's, don't run one: `install.sh` says so, and without one RustCord asks you to
+  such as Lubuntu's, don't run one: `install.sh` says so, and without one Chudcord asks you to
   log in at every start. On Ubuntu/Debian this fixes it, after logging out and back in:
 
   ```sh
@@ -190,10 +174,10 @@ A copy from a package manager is updated by the package manager instead of by Ru
 - **What works:** chat, voice and video calls, Go Live and nearly everything else. Keybinds that
   work in other apps and video quests are Windows-only for now. The game
   overlay is new on Linux: it shows over games under X11 or XWayland while a compositor runs (turn
-  it on in **Settings → Game Overlay**). On a Wayland desktop RustCord runs through XWayland.
+  it on in **Settings → Game Overlay**). On a Wayland desktop Chudcord runs through XWayland.
 - **Spell checking** uses the system's Hunspell dictionaries (for example `hunspell-fr`,
   `hunspell-en_us`), found for your system language plus English; words added with "Add to
-  Dictionary" are kept in RustCord's config folder (`dictionary.txt`).
+  Dictionary" are kept in Chudcord's config folder (`dictionary.txt`).
 - **The camera** (any Video4Linux webcam, `/dev/video*`) needs GStreamer's Good plugins:
 
   ```sh
@@ -217,10 +201,10 @@ A copy from a package manager is updated by the package manager instead of by Ru
   otherwise. On an X11 desktop it can also share a whole screen directly, with GStreamer's Good
   plugins. The stream's sound comes from your other applications through PulseAudio's client
   library (`libpulse0`, `pulseaudio-libs` or `libpulse`, which desktops install anyway, also with
-  PipeWire); RustCord starts without it, and a share then has no sound. Options → Stream Audio
+  PipeWire); Chudcord starts without it, and a share then has no sound. Options → Stream Audio
   in the Go Live window limits the sound to the applications you choose, also while you're live.
-- **The tray icon:** RustCord has a notification-area icon, and closing the window leaves it
-  running there, as Discord does (turn that off in System → General → Minimize RustCord to
+- **The tray icon:** Chudcord has a notification-area icon, and closing the window leaves it
+  running there, as Discord does (turn that off in System → General → Minimize Chudcord to
   System Tray). KDE, XFCE and Cinnamon show the icon out of the box; on GNOME, install the
   AppIndicator extension first.
 - Linux support is still new, so please [report problems](https://github.com/VRonGitHub/RustCord/issues).
@@ -229,32 +213,32 @@ A copy from a package manager is updated by the package manager instead of by Ru
 
 One app for Apple Silicon and Intel Macs, macOS 11 or newer.
 
-#### Step 1 — Install RustCord
+#### Step 1 — Install Chudcord
 
-Download **`RustCord-<version>-macos-universal.dmg`** from
-[Releases](https://github.com/VRonGitHub/RustCord/releases/latest), open it and drag RustCord
+Download **`Chudcord-<version>-macos-universal.dmg`** from
+[Releases](https://github.com/VRonGitHub/RustCord/releases/latest), open it and drag Chudcord
 into Applications.
 
-- RustCord in Applications keeps itself up to date (turn that off in **Settings → About**). One
+- Chudcord in Applications keeps itself up to date (turn that off in **Settings → About**). One
   started straight from the disk image doesn't.
 - To check your download first:
 
   ```sh
-  shasum -a 256 -c RustCord-<version>-macos-universal.dmg.sha256
+  shasum -a 256 -c Chudcord-<version>-macos-universal.dmg.sha256
   ```
 
 #### Step 2 — Allow the first start
 
-RustCord isn't notarized by Apple, so macOS blocks the first start: try to open it once, then
+Chudcord isn't notarized by Apple, so macOS blocks the first start: try to open it once, then
 choose **System Settings → Privacy & Security → Open Anyway**. Or in Terminal:
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/RustCord.app
+xattr -dr com.apple.quarantine /Applications/Chudcord.app
 ```
 
 #### Good to know
 
-- After an update macOS may ask whether RustCord can use its saved login in your Keychain:
+- After an update macOS may ask whether Chudcord can use its saved login in your Keychain:
   **Always Allow**. It asks for the microphone in your first call.
 - **What works:** chat, voice calls, Rich Presence and the unread badge on the Dock icon. Go Live
   screen sharing, video attachments and desktop notifications aren't on macOS yet. The camera is
@@ -280,7 +264,7 @@ xattr -dr com.apple.quarantine /Applications/RustCord.app
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/themes.png" alt="The same chat in four Nitro colour themes"><br><sub><b>Every Nitro colour theme</b>: Chroma Glow, Neon Nights, Hexagon, Sunset and more</sub></td>
-    <td width="50%"><img src="docs/screenshots/process-viewer.png" alt="The Process Viewer"><br><sub><b>Process Viewer:</b> see exactly what RustCord uses</sub></td>
+    <td width="50%"><img src="docs/screenshots/process-viewer.png" alt="The Process Viewer"><br><sub><b>Process Viewer:</b> see exactly what Chudcord uses</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/emoji-picker.png" alt="The emoji picker"><br><sub><b>Emoji, GIF and sticker pickers</b> with search and favourites</sub></td>
@@ -297,9 +281,9 @@ xattr -dr com.apple.quarantine /Applications/RustCord.app
 <a id="benchmarks"></a>
 ## 📊 Benchmarks
 
-Measured with RustCord 0.4.36 (release build) on Windows 11, logged in to a real account:
+Measured with Chudcord 0.4.36 (release build) on Windows 11, logged in to a real account:
 
-| | RustCord |
+| | Chudcord |
 | --- | --- |
 | Processes | **1** (plus WebView2 only while you log in) |
 | RAM, idle in the background | **~50 MB** working set, ~250 MB private |
@@ -320,13 +304,13 @@ What 0.4.59 changed, measured in demo mode with 130 servers and messages arrivin
 | Playing a 1080p video at 60 fps | 184 %, 359 MB | **18.5 %, 340 MB** |
 
 The official app and Electron-based clients run a full Chromium browser with several processes.
-Compare them yourself in Task Manager, or open RustCord's **Settings → Process Viewer**, which
-shows what RustCord uses, live.
+Compare them yourself in Task Manager, or open Chudcord's **Settings → Process Viewer**, which
+shows what Chudcord uses, live.
 
 <a id="quick-start"></a>
 ## 🛠️ Quick Start (build from source)
 
-RustCord builds on Windows with Rust 1.98 or newer and the MSVC toolchain (Rust's default there).
+Chudcord builds on Windows with Rust 1.98 or newer and the MSVC toolchain (Rust's default there).
 
 ### Step 1 — Install the tools
 
@@ -346,7 +330,7 @@ winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--wait
 - [CMake](https://cmake.org), which builds Opus, the voice codec, and BoringSSL. The copy that
   comes with the Build Tools isn't enough: the build only finds the one in a full Visual Studio.
 - [LLVM](https://llvm.org) and [NASM](https://nasm.us), for BoringSSL: the TLS library that
-  RustCord's connection to Discord is made with, so that it looks like the browser it names. LLVM
+  Chudcord's connection to Discord is made with, so that it looks like the browser it names. LLVM
   gives its Rust bindings (libclang), NASM its assembly.
 - The [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
   with the "Desktop development with C++" workload: Rust links with them, and they compile Opus
@@ -372,20 +356,19 @@ NASM also gives OpenH264, the software video codec for Go Live and cameras, its 
 ### Step 2 — Get the code and run it
 
 ```powershell
-git clone https://github.com/VRonGitHub/RustCord.git
-cd RustCord
+# in this repository's folder
 cargo run --release -- --demo   # demo with simulated servers, no account needed
 cargo run --release             # log in with your Discord account
 ```
 
 The first build compiles about 490 crates: 7 minutes on a 6-core Intel i5-8400, and about 2 GB
 in `target`. Later ones only rebuild what changed. The program ends up in
-`target\release\rustcord.exe`, which you can run directly from then on.
+`target\release\chudcord.exe`, which you can run directly from then on.
 
 ### Step 3 — Build the installer (optional)
 
 `build-installer.cmd` builds everything in release mode and writes
-`dist\RustCordSetup-<version>.exe` with its `.sha256`:
+`dist\ChudcordSetup-<version>.exe` with its `.sha256`:
 
 ```powershell
 .\build-installer.cmd
@@ -413,8 +396,8 @@ Then build it, and pack it if you like:
 
 ```sh
 cargo run --release -- --demo         # try it straight away
-cargo build --release                 # the program: target/release/rustcord
-sh packaging/linux/package.sh         # dist/RustCord-<version>-linux-x86_64.tar.gz
+cargo build --release                 # the program: target/release/chudcord
+sh packaging/linux/package.sh         # dist/Chudcord-<version>-linux-x86_64.tar.gz
 ```
 
 `.github/workflows/linux.yml` is the exact recipe GitHub uses for the releases, on Ubuntu 22.04.
@@ -437,11 +420,11 @@ Then build it:
 
 ```sh
 cargo run --release -- --demo         # try it straight away
-cargo build --release                 # the program: target/release/rustcord
+cargo build --release                 # the program: target/release/chudcord
 ```
 
 `packaging/macos/package.sh` turns an Apple Silicon and an Intel build into
-`dist/RustCord-<version>-macos-universal.dmg`; `.github/workflows/macos.yml` is the exact recipe
+`dist/Chudcord-<version>-macos-universal.dmg`; `.github/workflows/macos.yml` is the exact recipe
 GitHub uses for the releases, and starts the app on a Mac to check it.
 
 </details>
@@ -450,13 +433,13 @@ GitHub uses for the releases, and starts the app on a Mac to check it.
 <summary><b>Good to know</b></summary>
 
 - `cargo test --workspace` runs more than 1,400 unit tests.
-- `cargo run` and `cargo build` at the root are about RustCord itself; the Windows installer is
-  built only by `build-installer.cmd` (or `-p rustcord-setup`).
-- A build from source has no RustCord badge registry unless you give it one: set
-  `RUSTCORD_REGISTRY_URL` to its address before building (`server/README.md` explains how to run
+- `cargo run` and `cargo build` at the root are about Chudcord itself; the Windows installer is
+  built only by `build-installer.cmd` (or `-p chudcord-setup`).
+- A build from source has no Chudcord badge registry unless you give it one: set
+  `CHUDCORD_REGISTRY_URL` to its address before building (`server/README.md` explains how to run
   your own). Everything else works the same.
 - Debug builds (`cargo run` without `--release`) work but are slower, and they enable the
-  developer switches (`RUSTCORD_DEV_*`, `RUSTCORD_DUMP_*`); release builds compile those out
+  developer switches (`CHUDCORD_DEV_*`, `CHUDCORD_DUMP_*`); release builds compile those out
   unless you pass `--features dev-hooks`.
 
 </details>
@@ -474,7 +457,7 @@ GitHub uses for the releases, and starts the app on a Mac to check it.
   LLVM or NASM is missing (step 1), or the terminal was open before they were installed. On
   Windows, NASM must be on PATH (step 1's last line); `LIBCLANG_PATH` can point at LLVM's `bin`
   folder if it lives somewhere else.
-- **Windows, with a `-gnu` toolchain** (`rustup show` lists `x86_64-pc-windows-gnu`): RustCord is
+- **Windows, with a `-gnu` toolchain** (`rustup show` lists `x86_64-pc-windows-gnu`): Chudcord is
   built with MSVC. `rustup default stable-msvc` switches to it.
 - **Linux, "The system library `…` required by crate `…` was not found"**: one of the development
   libraries above is missing; the message names it (`webkit2gtk-4.1`, `gtk+-3.0`, `alsa`…).
@@ -542,10 +525,10 @@ Still stuck? [Report it](https://github.com/VRonGitHub/RustCord/issues/new?templ
 - Customise Look, in a person's menu: a name, colour and picture of your own for them. Icons of
   your own for server folders. Both stay on your PC
 - Notification sounds of your own for a server, a channel or a person, Quiet Mode and quiet hours
-- discord:// links and invites open in RustCord (Settings → System)
+- discord:// links and invites open in Chudcord (Settings → System)
 - Remembers where you were in every server and chat, also after a restart
-- Desktop notifications, and a tray icon: closing the window leaves RustCord running there, as in
-  Discord (System → General → Minimize RustCord to System Tray)
+- Desktop notifications, and a tray icon: closing the window leaves Chudcord running there, as in
+  Discord (System → General → Minimize Chudcord to System Tray)
 - Opens on the monitor, at the place and size it was closed at (Windows)
 
 </details>
@@ -557,7 +540,7 @@ Still stuck? [Report it](https://github.com/VRonGitHub/RustCord/issues/new?templ
   echo cancellation (WebRTC's AEC3), ping stats and automatic rejoin
 - Pop a server call out into a window of its own, as in Discord's desktop app: streams keep
   playing there while the main window is minimized or in the tray
-- Calls start in the voice region closest to you: RustCord measures the regions as Discord's
+- Calls start in the voice region closest to you: Chudcord measures the regions as Discord's
   desktop app does (Discord in a browser can't), and streams follow the channel's Region Override.
   Voice playback adapts its delay to a jittery connection and rebuilds lost packets from the
   next one when the sender includes a copy (Opus FEC)
@@ -574,14 +557,14 @@ Still stuck? [Report it](https://github.com/VRonGitHub/RustCord/issues/new?templ
   Linux), quality presets, and a card with a stream's statistics
 - Games in exclusive fullscreen stay live in your stream on Windows: where Windows 11 can't capture
   such a game (Minecraft Java on an NVIDIA GPU with two screens, for one) and the stream freezes,
-  RustCord makes the game's window one pixel taller while you stream it (Voice & Video → Fix Frozen
+  Chudcord makes the game's window one pixel taller while you stream it (Voice & Video → Fix Frozen
   Fullscreen Games)
 - Soundboard: every server's sounds and Discord's, and you hear the ones others play
 - Push to Talk (with Discord's sounds), and Toggle Mute / Toggle Deafen / Toggle Screen Share /
   Toggle Streamer Mode keybinds that work in any app, also on Mouse 4, Mouse 5 or the middle
   button (Windows)
 - A game overlay like Discord's desktop app's: voice, chat, notifications and quick actions over
-  your game, in see-through windows of RustCord's own, nothing added to the game (Windows; new on
+  your game, in see-through windows of Chudcord's own, nothing added to the game (Windows; new on
   Linux and macOS)
 - End-to-end encrypted calls (Discord's DAVE protocol)
 
@@ -618,23 +601,23 @@ Still stuck? [Report it](https://github.com/VRonGitHub/RustCord/issues/new?templ
   colour, a background picture with blur and brightness, single colours, any installed font, and
   how round corners are. Copy Look and Paste Look share it as text
 - App Icon (Settings → Appearance): five icons, or one in your own colours or from your own
-  picture, for the window, the tray, the taskbar or Dock, RustCord's shortcuts and the Home button
+  picture, for the window, the tray, the taskbar or Dock, Chudcord's shortcuts and the Home button
 - Window Layouts (Settings → System): the window's place, size, zoom and lists under a name, to
   switch between
 - Discord's font (gg sans, downloaded from Discord at the first start), icons and layout sizes, including a resizable sidebar
-- RustCord's menus and settings in all 32 of Discord's languages, following your account's
+- Chudcord's menus and settings in all 32 of Discord's languages, following your account's
   language (Settings → Language & Time)
 - Vencord and BetterDiscord themes, a themes folder and wallpapers through [Rencord](#rencord)
-- Game Mode (Settings → System): while a game is open, RustCord shows a blank window or one chat
+- Game Mode (Settings → System): while a game is open, Chudcord shows a blank window or one chat
   as plain text, and calls, sounds and notifications keep working (off until you pick one, for
   every game or for single ones)
-- Save memory in the tray (Settings → System): 15 seconds after RustCord is minimized or hidden,
+- Save memory in the tray (Settings → System): 15 seconds after Chudcord is minimized or hidden,
   it lets go of the pictures and videos it holds (off by default)
 - High Performance Mode (Settings → Process Viewer) stops animations and moving pictures, for
   slower PCs; Battery Saver does so while a laptop runs on its battery. The Process Viewer shows
-  what RustCord uses of the memory, the processor and the graphics card
+  what Chudcord uses of the memory, the processor and the graphics card
 - Settings backed up to a file, without logins or keys, and restored from it (Settings → System)
-- Safe Mode: hold Shift while RustCord starts (or start it with `--safe-mode`) to leave out
+- Safe Mode: hold Shift while Chudcord starts (or start it with `--safe-mode`) to leave out
   plugins, themes and see-through windows once, when something isn't working
 
 </details>
@@ -644,8 +627,8 @@ Not yet: Activities (Discord's apps played together in a call).
 <a id="rencord"></a>
 ## 🧩 Rencord
 
-Rencord is RustCord's own client-mod system, inspired by Vencord. Vencord plugins patch Discord's
-web code, which RustCord doesn't have, so they can't run as they are. Rencord gives plugins
+Rencord is Chudcord's own client-mod system, inspired by Vencord. Vencord plugins patch Discord's
+web code, which Chudcord doesn't have, so they can't run as they are. Rencord gives plugins
 native hooks at the same points instead, and popular plugins are ported to them by hand.
 
 | Plugin | Vencord equivalent | What it does |
@@ -677,7 +660,7 @@ native hooks at the same points instead, and popular plugins are ported to them 
 | TypingTweaks | TypingTweaks | Avatars and role colours in the “… is typing…” line above the message box, and who is typing when several people are. |
 | CallTimer | CallTimer | "Connected for 1:02:03" in the Voice Connected panel. |
 | Dock | (none) | The server list magnifies under the pointer like macOS's Dock, in any UI theme (the macOS UI theme has it on already). |
-| AlwaysTrust | AlwaysTrust | Links to other sites open without the "Leaving RustCord" prompt. Off unless you switch it on. |
+| AlwaysTrust | AlwaysTrust | Links to other sites open without the "Leaving Chudcord" prompt. Off unless you switch it on. |
 | NoBlockedMessages | NoBlockedMessages | Messages from people you've blocked (and, if you like, ignored) aren't shown, and don't count as missed. |
 | BetterNsfwTag | (none) | An NSFW badge after the name of age-restricted channels. |
 | GameActivityToggle | GameActivityToggle | A button beside Mute and Deafen that turns "Share my activity" on and off. |
@@ -695,12 +678,12 @@ native hooks at the same points instead, and popular plugins are ported to them 
 | USRBG | USRBG | Custom profile banners from the USRBG database for anyone, without Nitro, on profiles and in voice calls (off by default; asks usrbg.is-hardly.online for its public banner list while enabled). |
 | CharacterCounter | CharacterCounter | Your message's length and Discord's limit (2,000, or 4,000 with Nitro) above the message box, coloured as you get close. |
 | CopyFileContents | CopyFileContents | A button on text file previews copies the file's contents (the first 50 KB of a bigger one). |
-| NewGuildSettings | NewGuildSettings | Applies selected server notification and channel settings once after a successful join in RustCord. |
+| NewGuildSettings | NewGuildSettings | Applies selected server notification and channel settings once after a successful join in Chudcord. |
 | UserHistory | (none) | Earlier names and cached avatars of friends and DM contacts. Local, opt-in and clearable. |
 | FriendsSince | FriendsSince | When you became friends, in a friend's small profile and beside their DM too. |
 | ImageZoom | ImageZoom | Hold the left mouse button in the image viewer for a magnifier. Scroll to zoom, Shift + scroll to resize. |
 | ImageFilename | ImageFilename | A picture's file name (or its whole address) when you hover over it. |
-| RelationshipNotifier | RelationshipNotifier | A notice when a friend, a friend request, a group or a server is gone, also for what went while RustCord was closed. The list it compares with stays on your PC, beside RustCord's other cached account data. |
+| RelationshipNotifier | RelationshipNotifier | A notice when a friend, a friend request, a group or a server is gone, also for what went while Chudcord was closed. The list it compares with stays on your PC, beside Chudcord's other cached account data. |
 | ReplyTimestamp | ReplyTimestamp | When the message someone replied to was sent, in the line above the reply. |
 | ServerListIndicators | ServerListIndicators | How many friends are online, or how many servers you're in, under Home. |
 | ShowTimeoutDuration | ShowTimeoutDuration | A clock beside the name of someone in a timeout, with how long it still lasts. |
@@ -739,7 +722,7 @@ native hooks at the same points instead, and popular plugins are ported to them 
 | OnePingPerDM | OnePingPerDM | Play only one notification sound per unread DM or group DM, with optional mention exceptions. |
 | StreamerModeOnStream | StreamerModeOnStream | Automatically enable Streamer Mode while sharing your own screen in a Discord call. |
 | AutoClaimGifts | (none) | Claims every gift in the chat you have open. Discord doesn't allow automating an account, so using it is at your own risk. |
-| DoNotTrack | (none) | One switch for no activity at all: no game detection, no local Rich Presence connections, nothing shared about what you play or listen to, and no RustCord badge. |
+| DoNotTrack | (none) | One switch for no activity at all: no game detection, no local Rich Presence connections, nothing shared about what you play or listen to, and no Chudcord badge. |
 | BetterSessions | BetterSessions | Enhances the sessions (devices) menu: exact last-used timestamps, custom names saved on your PC, NEW badges for sessions first seen, and optional background checks with a desktop notification for new sessions. |
 | CustomRPC | CustomRPC | Named Rich Presence profiles you write yourself: type, application name and ID, lines and links, images, buttons, party size and timestamps, in a grouped settings form. |
 | MusicRichPresence | MusicRichPresence | Shows what you are listening to from Last.fm, ListenBrainz or a self-hosted ListenBrainz-compatible server as your Discord status (Playing or Listening to), with cover art, links and an optional profile button. |
@@ -749,20 +732,20 @@ of plugin (Messages, Appearance, Servers & Channels, Friends & Profiles, Voice &
 Privacy & Safety, Utility, and Your Plugins); a box opens its plugins as tiles, and a tile opens
 the plugin's settings. The search box looks through every plugin and its settings at once.
 MessageLogger and ClearURLs start on; the rest start off. A plugin that crashes is turned off
-instead of taking RustCord down.
+instead of taking Chudcord down.
 
 **Plugin Profiles…** keeps sets of plugins with their settings to switch between, and
 **Resource Use…** shows how much time each plugin's code has taken.
 
-**Your own plugins:** RustCord also runs small WebAssembly plugins, which can change a message's
+**Your own plugins:** Chudcord also runs small WebAssembly plugins, which can change a message's
 text before it is sent. Only enable code you trust.
 [How to write and install one](docs/wasm-plugins.md).
 
 **Themes:** ⚙ → **Themes** takes a Vencord/BetterDiscord theme URL or a local `.css` file, plus
-QuickCSS, and lists the `.css` files in RustCord's themes folder (Open Themes Folder, Add a Theme
+QuickCSS, and lists the `.css` files in Chudcord's themes folder (Open Themes Folder, Add a Theme
 File…, or drop one onto the page), one switched on at a time. Rencord follows a theme's `@import`s
 (https only), resolves its CSS variables (ClearVision's and CSS's relative colours too) and maps
-its colours onto RustCord. A wallpaper the theme names (`--background-image`, https only) shows
+its colours onto Chudcord. A wallpaper the theme names (`--background-image`, https only) shows
 behind see-through panels, with a Transparency slider. A theme made for a see-through window
 (Discord Mica and others that clear the page's background) gets one with Windows 11's Mica behind
 its panels; elsewhere its see-through colours lie over the base theme's. The font a theme names
@@ -806,7 +789,7 @@ impl Plugin for NoReplyMention {
 Hooks: `before_send`, `before_edit`, `message_create`, `message_update`, `message_delete`,
 `typing`, `reply_mention`, `message_actions` / `run_message_action` (the context menu, and the
 hover bar with `hover_bar`), `start` and `stop`. Settings are declared with
-`SettingDef::{bool, text, number, select}` and RustCord draws their UI.
+`SettingDef::{bool, text, number, select}` and Chudcord draws their UI.
 
 </details>
 
@@ -815,24 +798,24 @@ hover bar with `hover_bar`), `start` and `stop`. Settings are declared with
 
 - **Logging in** happens on Discord's own login page (password, 2FA, captcha, QR code, passkey),
   shown in an embedded browser (WebView2 on Windows, WebKitGTK on Linux, WebKit on macOS) and
-  closed as soon as you're in. What the page asks of Discord's API, RustCord sends for it on
-  its own connection, so the session token goes straight to RustCord and never to the page.
-  RustCord keeps it in Windows Credential Manager, your Linux desktop's keyring or the macOS
+  closed as soon as you're in. What the page asks of Discord's API, Chudcord sends for it on
+  its own connection, so the session token goes straight to Chudcord and never to the page.
+  Chudcord keeps it in Windows Credential Manager, your Linux desktop's keyring or the macOS
   Keychain, and only ever sends it to discord.com.
-- **No telemetry:** RustCord sends none and doesn't call Discord's tracking endpoints.
+- **No telemetry:** Chudcord sends none and doesn't call Discord's tracking endpoints.
 - **Blending in:** it presents itself to Discord as Discord's own web client, and paces its
   requests like it, because clients that stand out risk being flagged by Discord's anti-spam.
   That includes your PC's language and time zone, which Discord's login page sends anyway: a
   login that changes them a second after sign-in is one Discord ends.
 - **Local data:** so your account opens instantly, a snapshot of it (servers, channels, DMs,
   friends, read states; never the token) and the newest messages of recently opened channels
-  are kept in `%LOCALAPPDATA%\RustCord`, encrypted for your Windows account, and deleted when
-  you log out. On Linux they're in `~/.cache/rustcord`, on macOS in
-  `~/Library/Caches/dev.RustCord.RustCord`, in a folder only your user can open, but not
+  are kept in `%LOCALAPPDATA%\Chudcord`, encrypted for your Windows account, and deleted when
+  you log out. On Linux they're in `~/.cache/chudcord`, on macOS in
+  `~/Library/Caches/dev.Chudcord.Chudcord`, in a folder only your user can open, but not
   encrypted there yet.
 
 <details>
-<summary><b>Everything RustCord connects to</b></summary>
+<summary><b>Everything Chudcord connects to</b></summary>
 
 - discord.com and Discord's CDN. The API, gateway and image downloads use proxy
   environment variables and can use a manual proxy set in Windows or macOS.
@@ -841,13 +824,13 @@ hover bar with `hover_bar`), `start` and `stop`. Settings are declared with
   support (no `<local>`), and the API and gateway ignore the macOS bypass list.
   The login browser uses its own system settings, so its route may differ.
   Voice sockets and UDP traffic connect directly.
-- Discord's voice latency test, as Discord's desktop app runs it: 1–31 s after RustCord connects
+- Discord's voice latency test, as Discord's desktop app runs it: 1–31 s after Chudcord connects
   and every 6 hours, it asks latency.discord.media for the nearest voice regions and pings the
   test servers listed there (a few dozen small UDP packets), so calls start in the region that
   answers fastest. No token or account data goes with it
 - jsDelivr, for the emoji images: Discord's own (Twemoji), or those of the Emoji Style you pick in
   Settings → Appearance (it sees your IP address and which emoji are drawn)
-- Discord's list of harmful sites, a file on its CDN, when the "Leaving RustCord" window opens
+- Discord's list of harmful sites, a file on its CDN, when the "Leaving Chudcord" window opens
   and at most once a day. The link is looked up in it on your PC
 - the hosts of images, link previews and media players in messages (YouTube, Spotify, Twitch,
   Tenor and so on), as Discord's own client does, and hCaptcha or Cloudflare Turnstile
@@ -856,44 +839,29 @@ hover bar with `hover_bar`), `start` and `stop`. Settings are declared with
 - Spotify's Web API, for the Spotify controller and Listen Along, with the Spotify token
   Discord keeps for your connected account
 - SoundCloud (soundcloud.com and api-v2.soundcloud.com), for the SoundCloud status (on by
-  default; Settings → Activity Privacy), **only while** a SoundCloud tab plays: RustCord reads
+  default; Settings → Activity Privacy), **only while** a SoundCloud tab plays: Chudcord reads
   the public client ID from SoundCloud's home page, then searches for that tab's song (its
   title and artist) to find its page and cover. A song is searched for only when its tab's
   title or address shows it's SoundCloud's, so songs from other sites are never sent. No
   account data goes with it
 - Last.fm or ListenBrainz, **only if you turn on** the MusicRichPresence plugin and enter a
-  username: Last.fm needs your own API key, and RustCord then asks ws.audioscrobbler.com what
+  username: Last.fm needs your own API key, and Chudcord then asks ws.audioscrobbler.com what
   is playing now. ListenBrainz asks api.listenbrainz.org, or the API and instance URLs you set
   for a self-hosted server, and may ask coverartarchive.org and musicbrainz.org for cover art
   and links. The service sees your IP address and username, and the plugin's Last.fm API key
   stays on your PC and is never written to the logs
-- the RustCord registry, **only if you turn on** Settings → Data & Privacy → **Show that I use
-  RustCord** (off by default). RustCord then says hello every few minutes with a SHA-256 of
-  your user ID, which is what the RustCord badge is made from, and asks about the profiles you
+- the Chudcord registry, **only if you turn on** Settings → Data & Privacy → **Show that I use
+  Chudcord** (off by default). Chudcord then says hello every few minutes with a SHA-256 of
+  your user ID, which is what the Chudcord badge is made from, and asks about the profiles you
   open in the same form. The registry stores no IDs, but anyone who already knows an ID can ask
-  whether that person uses RustCord and when they were last seen.
-- GitHub (api.github.com and its release downloads), for automatic updates: an installed
-  RustCord (from the Windows installer, Linux's `install.sh`, or in Applications on a Mac) asks
-  for the latest release (with Get beta updates on, the list of releases, betas included) a
-  minute after it starts, every 6 hours, and when rustcord.app names a new version, unless you
-  turn off both Update automatically and Announce new versions in Settings → About. A copy that
-  wasn't installed asks only once Check for new versions is switched on there (off by default).
-  Go Back… (Settings → About) puts the release before yours back the same way. It sends nothing
-  about you or your account.
-- rustcord.app, under the same settings: every 5 minutes RustCord reads the newest version number
-  from a small file there, so that updates arrive within minutes. It sends nothing about you or
-  your account; Cloudflare, which hosts the site, sees your IP address, as any web host does.
-  The file can also hold a short message from the RustCord team, such as news of an outage, shown
-  in an orange bar at the top (**Show RustCord team messages** in Settings → About turns that off).
-  It is plain text without links, and RustCord shows it only with the signature of a key that
-  isn't on GitHub or the website ([how that works](apps/rustcord/src/team_message.rs)).
+  whether that person uses Chudcord and when they were last seen.
 - Mozilla's download server (firefox-settings-attachments.cdn.mozilla.net), **only if you turn on**
   the Translate plugin, the first time you translate from or into a language: it downloads that
   language's Firefox Translations model (and, once, Firefox's 0.9 MB language identification
-  model), which RustCord checks against the SHA-256 built into it.
+  model), which Chudcord checks against the SHA-256 built into it.
   The server sees your IP address and which language; messages are translated on your PC and
   never sent.
-- USRBG (usrbg.is-hardly.online), **only while** the USRBG plugin is on: RustCord downloads
+- USRBG (usrbg.is-hardly.online), **only while** the USRBG plugin is on: Chudcord downloads
   the public list of USRBG user banners when the plugin starts (and again if it is switched off
   and on), then loads the banners it shows from the same host. The requests carry no Discord
   token or account data, but the host sees your IP address and which banners are drawn.
@@ -904,13 +872,13 @@ hover bar with `hover_bar`), `start` and `stop`. Settings are declared with
 <summary><b>💾 What the installer does</b></summary>
 
 It installs for your Windows account only, without administrator rights, into
-`%LOCALAPPDATA%\Programs\RustCord`, with a Start menu shortcut, an optional desktop shortcut and
-an entry in **Settings → Apps → Installed apps**. A newer installer updates RustCord in place
+`%LOCALAPPDATA%\Programs\Chudcord`, with a Start menu shortcut, an optional desktop shortcut and
+an entry in **Settings → Apps → Installed apps**. A newer installer updates Chudcord in place
 and keeps your settings and login; it warns before replacing a newer version with an older one.
 
 Its first page shows where it installs (**Change** picks another folder, with the space it needs
 and what is free) and has switches for the desktop shortcut and **Automatic updates** (on by
-default; also under **Settings → About**). An installed RustCord then finds a new release within
+default; also under **Settings → About**). An installed Chudcord then finds a new release within
 minutes, downloads its installer, checks it against the published SHA-256 and installs it silently
 for the next start; a blue bar across the top, or the green **Update Ready!** button in the title
 bar, restarts into it.
@@ -921,8 +889,8 @@ login stay unless you tick **Also delete my settings, cache and saved login**.
 For scripts, these install and uninstall silently:
 
 ```powershell
-RustCordSetup.exe /S [--dir <folder>] [--no-desktop] [--no-launch] [--auto-update | --no-auto-update]
-rustcord-uninstall.exe /S [--delete-data]
+ChudcordSetup.exe /S [--dir <folder>] [--no-desktop] [--no-launch] [--auto-update | --no-auto-update]
+chudcord-uninstall.exe /S [--delete-data]
 ```
 
 </details>
@@ -932,7 +900,7 @@ rustcord-uninstall.exe /S [--delete-data]
 
 | Folder | What's in it |
 | --- | --- |
-| `apps/rustcord` | The desktop app: UI (egui), account store, background network thread, demo mode |
+| `apps/chudcord` | The desktop app: UI (egui), account store, background network thread, demo mode |
 | `apps/setup` | The Windows installer and uninstaller |
 | `packaging/linux`, `packaging/flatpak` | The Linux package (desktop entry, install script, packing script) and the Flatpak manifest |
 | `packaging/macos` | The macOS app bundle and .dmg, and the smoke test GitHub runs on it |
@@ -943,19 +911,19 @@ rustcord-uninstall.exe /S [--delete-data]
 | `crates/nowplaying`, `crates/nowplaying-mac-helper` | What plays in other apps, for the SoundCloud status; the helper is what reads it on macOS |
 | `crates/egui-d3d11` | Draws the windows with Direct3D 11 on Windows (Linux and macOS draw them with OpenGL) |
 | `crates/vendor` | egui's window loop, renderer and text engine, patched so text looks as it does in Chrome and a frame that changes nothing isn't drawn, and cpal (microphone and speakers) with a fix for virtual microphones |
-| `server` | The optional registry behind the RustCord badge (a Cloudflare Worker) |
+| `server` | The optional registry behind the Chudcord badge (a Cloudflare Worker) |
 | `website` | [rustcord.app](https://rustcord.app), which deploys itself with every release |
 
 <a id="faq"></a>
 ## ❓ FAQ
 
 <details>
-<summary><b>Can I get banned for using RustCord?</b></summary>
+<summary><b>Can I get banned for using Chudcord?</b></summary>
 
-Any third-party client is against Discord's Terms of Service, so it's possible. RustCord does
+Any third-party client is against Discord's Terms of Service, so it's possible. Chudcord does
 what it can to look like Discord's own web client: the same identity, the same request pacing
 and no automation. It can't make guarantees, though, and Discord has suspended accounts that were
-used with it. If losing an account would hurt, don't use it with RustCord.
+used with it. If losing an account would hurt, don't use it with Chudcord.
 
 </details>
 
@@ -969,10 +937,10 @@ a server, in some reports just after Discord had asked for a captcha.
 1. Look for an email from Discord, in the spam folder too.
 2. Set a new password with the button in that email.
 3. Log in to Discord's own app or [discord.com](https://discord.com/login) first, and don't keep
-   trying in RustCord: repeated logins make it worse.
+   trying in Chudcord: repeated logins make it worse.
 
 That usually ends it. If it doesn't, only [Discord's support](https://dis.gd/contact) can help.
-RustCord can't see or change what Discord decides about an account. For friend requests and
+Chudcord can't see or change what Discord decides about an account. For friend requests and
 joining servers, Discord's own app is the safer place.
 
 </details>
@@ -980,7 +948,7 @@ joining servers, Discord's own app is the safer place.
 <details>
 <summary><b>Is my token safe?</b></summary>
 
-You log in on Discord's own page. RustCord stores the token in Windows Credential Manager (on
+You log in on Discord's own page. Chudcord stores the token in Windows Credential Manager (on
 Linux, your desktop's keyring; on macOS, the Keychain), sends
 it only to discord.com, never writes it to its logs or cache, and has no server of its own that
 ever sees it.
@@ -1000,7 +968,7 @@ the camera is an experiment (Settings → Experimental → Cameras on macOS).
 <summary><b>There's a black bar at the top and clicks land below the pointer</b></summary>
 
 Some older graphics drivers (often Intel HD Graphics on Windows) draw a window without Windows'
-frame in the wrong place. RustCord checks for this when it starts and switches to Windows' own
+frame in the wrong place. Chudcord checks for this when it starts and switches to Windows' own
 title bar by itself; you can also switch it in Settings → System → Use Windows' Title Bar.
 
 </details>
@@ -1008,12 +976,12 @@ title bar by itself; you can also switch it in Settings → System → Use Windo
 <details>
 <summary><b>The window stays empty or looks wrong on Windows</b></summary>
 
-RustCord draws its windows with Direct3D 11 there, and with OpenGL where that isn't to be had. If
-your graphics driver gets it wrong, start RustCord with OpenGL and
+Chudcord draws its windows with Direct3D 11 there, and with OpenGL where that isn't to be had. If
+your graphics driver gets it wrong, start Chudcord with OpenGL and
 [tell which graphics card you have](https://github.com/VRonGitHub/RustCord/issues):
 
 ```sh
-rustcord.exe --opengl
+chudcord.exe --opengl
 ```
 
 </details>
@@ -1021,7 +989,7 @@ rustcord.exe --opengl
 <details>
 <summary><b>Can I use my Vencord plugins?</b></summary>
 
-Not directly. Vencord plugins patch Discord's web code, which RustCord doesn't have. Popular
+Not directly. Vencord plugins patch Discord's web code, which Chudcord doesn't have. Popular
 ones are ported to [Rencord](#rencord) by hand, and Vencord/BetterDiscord themes work for colours.
 
 </details>
@@ -1045,34 +1013,24 @@ cargo clippy --workspace
 ```
 
 By contributing you agree that your contribution is released under the project's licence, and that it
-may move to GPL-3.0 with RustCord (see [CONTRIBUTING.md](CONTRIBUTING.md#licence)).
+may move to GPL-3.0 with Chudcord (see [CONTRIBUTING.md](CONTRIBUTING.md#licence)).
 
 Found a security problem? Please [report it privately](https://github.com/VRonGitHub/RustCord/security/advisories/new)
 instead of opening an issue (see [SECURITY.md](SECURITY.md)).
 
-## ⭐ Star History
-
-<a href="https://star-history.com/#VRonGitHub/RustCord&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=VRonGitHub/RustCord&type=Date&theme=dark">
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=VRonGitHub/RustCord&type=Date">
-    <img alt="Star history of RustCord" src="https://api.star-history.com/svg?repos=VRonGitHub/RustCord&type=Date">
-  </picture>
-</a>
-
 ## 📜 License
 
-RustCord is released under the [PolyForm Noncommercial License 1.0.0](LICENSE):
+Chudcord is released under the [PolyForm Noncommercial License 1.0.0](LICENSE):
 
 - ✅ Use it, change it and share it for free, for anything noncommercial.
-- ✅ Credit is required: every copy and every project built on RustCord's code must keep this line:
+- ✅ Credit is required: every copy and every project built on RustCord's code, this one included, must keep this line:
   `Required Notice: Copyright (c) 2026 VRonGitHub (https://github.com/VRonGitHub/RustCord)`
-- ❌ No commercial use: you may not sell RustCord or a version of it, or use it to make money.
+- ❌ No commercial use: you may not sell Chudcord or a version of it, or use it to make money.
 
 The voice crate (`crates/voice`) is adapted from an MIT-licensed project and stays under
 MIT OR Apache-2.0 (see its [NOTICE](crates/voice/NOTICE.md)). Third-party code and assets keep
 their own licences: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Discord's name, logo,
-artwork and fonts belong to Discord Inc. and its licensors and aren't covered by RustCord's licence.
+artwork and fonts belong to Discord Inc. and its licensors and aren't covered by Chudcord's licence.
 
 <div align="center">
 <sub>Made with 🦀 and Rust. Not affiliated with Discord Inc.</sub>

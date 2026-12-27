@@ -1,9 +1,9 @@
 // Adapted from Serein (https://github.com/ViceVerse-cz/Serein) at commit 5835bac,
 // file `crates/discord-voice/src/screen/audio_linux.rs`.
-// Copyright (c) 2026 Serein contributors. Licensed under MIT OR Apache-2.0; RustCord's
+// Copyright (c) 2026 Serein contributors. Licensed under MIT OR Apache-2.0; Chudcord's
 // modifications are under the same terms. See crates/voice/NOTICE.md.
 //
-// RustCord changes: diagnostics removed; RustCord's own playback (ALSA through PipeWire or
+// Chudcord changes: diagnostics removed; Chudcord's own playback (ALSA through PipeWire or
 // PulseAudio, so its own process and binary) is what is left out; a stream that doesn't name
 // its process (native PipeWire players such as Spotify, and ALSA through PipeWire) is
 // identified by its client; libpulse is loaded when the capture starts instead of linked
@@ -148,7 +148,7 @@ impl Worker {
         ready: Arc<AtomicBool>,
         epoch: Arc<AtomicU64>,
     ) -> Result<Self, &'static str> {
-        Self::spawn(send, stop, ready, epoch, Selection::Shared, "rustcord-screen-audio")
+        Self::spawn(send, stop, ready, epoch, Selection::Shared, "chudcord-screen-audio")
     }
     /// Capture just `apps` (by name) for the MicSoundboard plugin's live application audio.
     pub(super) fn start_selected(
@@ -158,7 +158,7 @@ impl Worker {
         epoch: Arc<AtomicU64>,
         apps: Vec<String>,
     ) -> Result<Self, &'static str> {
-        Self::spawn(send, stop, ready, epoch, Selection::Fixed(apps), "rustcord-mic-app")
+        Self::spawn(send, stop, ready, epoch, Selection::Fixed(apps), "chudcord-mic-app")
     }
     fn spawn(
         send: tokio::sync::mpsc::Sender<AudioChunk>,
@@ -205,8 +205,8 @@ impl Drop for Worker {
 }
 
 /// Require an identifiable application, not a system/loopback stream that could contain the
-/// call. RustCord plays the call through ALSA, which PipeWire and PulseAudio list under
-/// RustCord's own process and binary.
+/// call. Chudcord plays the call through ALSA, which PipeWire and PulseAudio list under
+/// Chudcord's own process and binary.
 #[derive(Clone)]
 struct OwnApplication {
     pid: u32,
@@ -247,7 +247,7 @@ impl OwnApplication {
             && ![Some(binary), name, app_id]
                 .into_iter()
                 .flatten()
-                .any(|v| v.len() > 256 || v.to_ascii_lowercase().contains("rustcord"))
+                .any(|v| v.len() > 256 || v.to_ascii_lowercase().contains("chudcord"))
     }
 }
 
@@ -654,7 +654,7 @@ impl Native {
             }
             native.context = (pa.pa_context_new)(
                 (pa.pa_mainloop_get_api)(native.mainloop),
-                c"RustCord".as_ptr(),
+                c"Chudcord".as_ptr(),
             );
             if native.context.is_null()
                 || (pa.pa_context_connect)(
@@ -815,7 +815,7 @@ impl Capture {
         let stream = unsafe {
             (pa.pa_stream_new)(
                 native.context,
-                c"RustCord shared audio".as_ptr(),
+                c"Chudcord shared audio".as_ptr(),
                 &spec,
                 null(),
             )
@@ -1235,17 +1235,17 @@ mod tests {
     fn application_isolation_and_bounded_stereo_mix() {
         let own = OwnApplication {
             pid: 42,
-            binary: "rustcord".into(),
+            binary: "chudcord".into(),
         };
         assert!(!own.allows(Some("42"), Some("renamed-client"), None, None));
-        assert!(!own.allows(Some("999"), Some("rustcord"), None, None));
+        assert!(!own.allows(Some("999"), Some("chudcord"), None, None));
         assert!(!own.allows(
             Some("999"),
             Some("other"),
-            Some("ALSA plug-in [rustcord]"),
+            Some("ALSA plug-in [chudcord]"),
             None
         ));
-        assert!(!own.allows(Some("999"), Some("other"), None, Some("RustCord")));
+        assert!(!own.allows(Some("999"), Some("other"), None, Some("Chudcord")));
         assert!(!own.allows(None, Some("game"), None, None));
         assert!(!own.allows(Some("123"), None, None, None));
         assert!(own.allows(Some("123"), Some("game"), None, None));
@@ -1287,8 +1287,8 @@ mod tests {
             assert_eq!(inputs[0].monitor.as_deref(), Some(c"game-output.monitor"));
             assert_eq!(inputs[0].name, "game", "without a name, the binary's");
             let selected = inputs[0].clone();
-            // A new RustCord playback stream reusing a former game index is never admitted.
-            set(props, c"application.process.binary", c"rustcord");
+            // A new Chudcord playback stream reusing a former game index is never admitted.
+            set(props, c"application.process.binary", c"chudcord");
             let mut list = new_list();
             listed(&mut list, &info);
             assert!(list.inputs().unwrap().is_empty());
@@ -1348,10 +1348,10 @@ mod tests {
             assert!(included(Some(&chosen[..]), &inputs[0]));
             assert!(!included(Some(&chosen[..1]), &inputs[0]));
             assert!(!included(Some(&[][..]), &inputs[0]));
-            // RustCord's own playback through ALSA: the same shape, from RustCord's process.
-            set(native, c"application.name", c"PipeWire ALSA [rustcord]");
+            // Chudcord's own playback through ALSA: the same shape, from Chudcord's process.
+            set(native, c"application.name", c"PipeWire ALSA [chudcord]");
             set(client_props, c"application.process.id", c"42");
-            set(client_props, c"application.process.binary", c"rustcord");
+            set(client_props, c"application.process.binary", c"chudcord");
             let mut list = new_list();
             listed(&mut list, &stream);
             listed_client(null_mut(), &client, 0, (&mut list as *mut Listing).cast());

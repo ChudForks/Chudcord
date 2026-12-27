@@ -1,8 +1,8 @@
 //! What a theme paints on Discord's own elements, read from its rules for
 //! Discord's class names (`.sidebar_pog62O { background-color: … }`), which
-//! RustCord doesn't have: the wallpaper it lays on the page's root, what it
+//! Chudcord doesn't have: the wallpaper it lays on the page's root, what it
 //! lays over that under the whole app, and the colours of the surfaces
-//! RustCord has too. A class is known by its base name, the part before
+//! Chudcord has too. A class is known by its base name, the part before
 //! Discord's hash, so a theme keeps working when the hashes change.
 //!
 //! Only a rule's last element decides what it paints, and every element
@@ -64,7 +64,7 @@ impl Class {
 /// A message, at rest or under the pointer.
 const MESSAGE: &[&[Class]] = &[&[beside("message", &["messageListItem", "groupStart", "cozyMessage"]), class("cozyMessage"), beside("wrapper", &["cozy", "compact"])]];
 
-/// RustCord's surfaces (palette slots), the elements Discord draws each one
+/// Chudcord's surfaces (palette slots), the elements Discord draws each one
 /// with, outermost first (the chat's content lies on the chat), and whether
 /// it's their colour under the pointer (`:hover`).
 const SURFACES: &[(&str, &[&[Class]], bool)] = &[
@@ -81,7 +81,7 @@ const SURFACES: &[(&str, &[&[Class]], bool)] = &[
     ("surface_high", &[&[Class { base: "user-profile-popout", companions: &[], preferred: false, hashed: false }]], false),
 ];
 
-/// The surfaces that lie on the page itself in RustCord, so over a theme's
+/// The surfaces that lie on the page itself in Chudcord, so over a theme's
 /// wallpaper on what the page's root lays over the picture. (The user panel
 /// lies on the channel list; the message box, messages and embeds on the
 /// chat; menus on whatever is under them.)
@@ -298,8 +298,8 @@ pub(super) fn translate(css: &[Rule], theme: &str, vars: &HashMap<String, String
         set(t, slot, color, from);
     }
     // Panels that cover the picture whole: in Discord it shows in the gaps
-    // midnight and its like leave between them, which RustCord's layout
-    // doesn't have. RustCord makes them see-through itself.
+    // midnight and its like leave between them, which Chudcord's layout
+    // doesn't have. Chudcord makes them see-through itself.
     if t.see_through && ON_PAGE.iter().all(|slot| t.palette.get(slot).is_some_and(|c| c[3] >= 250)) {
         t.see_through = false;
     }
@@ -640,7 +640,7 @@ fn is_clear(value: &str) -> bool {
     ["initial", "unset", "revert", "revert-layer", "none"].iter().any(|k| value.eq_ignore_ascii_case(k))
 }
 
-/// What `background-color` is set to. None: a colour RustCord can't read
+/// What `background-color` is set to. None: a colour Chudcord can't read
 /// (`inherit` and `currentcolor` among them).
 fn plain_color(value: &str) -> Option<Rgba> {
     let value = value.trim();
@@ -651,7 +651,7 @@ fn plain_color(value: &str) -> Option<Rgba> {
 }
 
 /// The colour a `background` shorthand paints: its last layer's, clear when
-/// it names none (the shorthand resets it). None: one RustCord can't read.
+/// it names none (the shorthand resets it). None: one Chudcord can't read.
 fn shorthand_color(value: &str) -> Option<Rgba> {
     let value = value.trim();
     if is_clear(value) {
@@ -802,7 +802,7 @@ mod tests {
         assert_eq!(t.wallpaper.as_deref(), Some("https://example.com/sapphire.jpg"));
         assert_eq!(t.palette.get("bg_secondary"), Some([0, 0, 0, 163]));
         assert_eq!(t.palette.get("bg_primary"), Some([0, 0, 0, 200]));
-        // Over panels that hide it all, RustCord sees to it that it shows.
+        // Over panels that hide it all, Chudcord sees to it that it shows.
         let opaque = css.replace("rgba(0,0,0,0)", "#101010").replace("rgba(0, 0, 0, 0.6)", "#101010") + ".wrapper_5dqHTG { background: #101010 } .guilds_5dqHTG { background: #101010 }";
         let covered = super::super::translate(&opaque);
         assert!(covered.wallpaper.is_some() && !covered.see_through);

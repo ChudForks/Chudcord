@@ -2,8 +2,8 @@
 // crates/vendor/egui_glow/src/shader/vertex.glsl and fragment.glsl, which say
 // more about each step. A change to one belongs in the other.
 //
-// RustCord ships them compiled (vertex.cso, pixel.cso). After a change:
-//     set RUSTCORD_WRITE_SHADERS=1
+// Chudcord ships them compiled (vertex.cso, pixel.cso). After a change:
+//     set CHUDCORD_WRITE_SHADERS=1
 //     cargo test -p egui-d3d11
 // A test fails while they weren't made from this file (shader.sum tells).
 

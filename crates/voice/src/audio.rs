@@ -1,9 +1,9 @@
 // Adapted from Serein (https://github.com/ViceVerse-cz/Serein) at commit a0e72cc,
 // files `crates/discord-voice/src/audio.rs` and `crates/platform/src/audio.rs`.
-// Copyright (c) 2026 Serein contributors. Licensed under MIT OR Apache-2.0; RustCord's
+// Copyright (c) 2026 Serein contributors. Licensed under MIT OR Apache-2.0; Chudcord's
 // modifications are under the same terms. See crates/voice/NOTICE.md.
 //
-// RustCord changes: the system default devices (followed when they change) or the devices
+// Chudcord changes: the system default devices (followed when they change) or the devices
 // chosen in settings (`settings.rs`), microphone/speaker volume and RNNoise "Voice
 // Isolation" from those settings, echo cancellation fed with what the speakers played
 // (`echo.rs`), a loopback mic test, no preview, a fixed energy gate for sending, and
@@ -188,7 +188,7 @@ impl Audio {
         });
         let worker_gate = gate.clone();
         let (sounds, player) = crate::mic_sound::channel();
-        let name = if loopback { "rustcord-mic-test" } else { "rustcord-voice-audio" };
+        let name = if loopback { "chudcord-mic-test" } else { "chudcord-voice-audio" };
         let thread = std::thread::Builder::new()
             .name(name.into())
             .spawn(move || worker(&worker_gate, &capture, &playback, loopback, player, fail))
@@ -1050,7 +1050,7 @@ fn output_configs(device: &cpal::Device) -> Result<Vec<cpal::SupportedStreamConf
     )
 }
 /// Windows keeps the native shared-mode mix format, avoiding converted WASAPI formats that
-/// some drivers advertise but reject when opening a stream. When RustCord can't play that
+/// some drivers advertise but reject when opening a stream. When Chudcord can't play that
 /// one, or it doesn't open, plain stereo is next: Windows converts it to whatever the
 /// device runs at (CPAL opens speakers with AUTOCONVERTPCM). Elsewhere prefer 48 kHz in
 /// stereo, or else with the fewest channels, and fall back to the default.
@@ -1774,7 +1774,7 @@ mod tests {
         assert_eq!(size, expected);
     }
     /// How much of 3 s of sound arrives when the reader is held up for 60 ms now and then, with
-    /// CPAL's buffer and with RustCord's. Opens the default microphone; nothing is kept:
+    /// CPAL's buffer and with Chudcord's. Opens the default microphone; nothing is kept:
     /// `cargo test -p voice -- --ignored --nocapture a_held_up_microphone`.
     #[test]
     #[ignore = "needs a microphone"]
@@ -1930,7 +1930,7 @@ mod tests {
         .unwrap();
         let stereo = default(2, 48_000, SampleFormat::F32);
         assert_eq!(native, [default(6, 44_100, SampleFormat::F32), stereo]);
-        // Formats RustCord can't play, and no format at all: Windows converts plain stereo.
+        // Formats Chudcord can't play, and no format at all: Windows converts plain stereo.
         for unplayable in [Ok(default(2, 48_000, SampleFormat::I24)), Err("Default audio format is unavailable")] {
             let configs = select_output_configs(true, || unplayable, || Ok(std::iter::empty())).unwrap();
             assert_eq!(configs, [stereo]);

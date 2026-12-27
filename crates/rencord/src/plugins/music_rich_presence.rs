@@ -1,6 +1,6 @@
 //! Port of Vencord's MusicRichPresence: what Last.fm or ListenBrainz says
 //! you are playing goes into your Discord status. The client polls the
-//! scrobbler and builds the activity (`apps/rustcord/src/music_rich_presence.rs`).
+//! scrobbler and builds the activity (`apps/chudcord/src/music_rich_presence.rs`).
 
 use crate::{Category, Plugin, PluginMeta, PluginSettings, SettingDef};
 

@@ -1,28 +1,28 @@
-//! rustcord-sign: signs RustCord's release downloads for the auto-updater.
+//! chudcord-sign: signs Chudcord's release downloads for the auto-updater.
 //!
-//! An installed RustCord updates itself (apps/rustcord/src/updater.rs), and
+//! An installed Chudcord updates itself (apps/chudcord/src/updater.rs), and
 //! installs a new version only if its download carries a signature made with
-//! RustCord's update key: `<download>.sig`, published beside it (the Windows
+//! Chudcord's update key: `<download>.sig`, published beside it (the Windows
 //! installer, the Linux .tar.gz and the macOS .dmg each have one). Taking
 //! over the GitHub account or a release isn't enough to push code to every
-//! RustCord: the key never leaves the maintainer's PC. It's kept in a file
+//! Chudcord: the key never leaves the maintainer's PC. It's kept in a file
 //! sealed to their Windows account (DPAPI), outside the repository.
 //!
 //! ```text
-//! rustcord-sign keygen                  make the key, once (prints the public key for updater.rs)
-//! rustcord-sign sign <file> <version>   write <file>.sig
-//! rustcord-sign public                  print the public key
-//! rustcord-sign export                  print the secret key, for a backup kept offline
-//! rustcord-sign import                  seal a secret key (hex, on standard input) as the key
+//! chudcord-sign keygen                  make the key, once (prints the public key for updater.rs)
+//! chudcord-sign sign <file> <version>   write <file>.sig
+//! chudcord-sign public                  print the public key
+//! chudcord-sign export                  print the secret key, for a backup kept offline
+//! chudcord-sign import                  seal a secret key (hex, on standard input) as the key
 //! ```
 //!
 //! `keygen`, `public`, `export` and `import` followed by `message` do the same for the key that
-//! signs the RustCord team's messages (apps/rustcord/src/team_message.rs), which signs nothing
-//! else: `%USERPROFILE%\.rustcord-release\message-key`.
+//! signs the Chudcord team's messages (apps/chudcord/src/team_message.rs), which signs nothing
+//! else: `%USERPROFILE%\.chudcord-release\message-key`.
 //!
-//! The key file is `%USERPROFILE%\.rustcord-release\update-key` (not under
+//! The key file is `%USERPROFILE%\.chudcord-release\update-key` (not under
 //! AppData, which packaged apps see a copy of), or the file
-//! `RUSTCORD_UPDATE_KEY` names. build-installer.cmd signs the installer with
+//! `CHUDCORD_UPDATE_KEY` names. build-installer.cmd signs the installer with
 //! it when it's there; sign-release-downloads.ps1 signs the Linux and macOS
 //! downloads that GitHub Actions attached to a draft release.
 
@@ -49,13 +49,13 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("rustcord-sign: {e}");
+            eprintln!("chudcord-sign: {e}");
             ExitCode::FAILURE
         }
     }
 }
 
-const USAGE: &str = "usage: rustcord-sign sign <file> <version> | keygen [message] | public [message] | export [message] | import [message]";
+const USAGE: &str = "usage: chudcord-sign sign <file> <version> | keygen [message] | public [message] | export [message] | import [message]";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Which {
@@ -64,11 +64,11 @@ enum Which {
 }
 
 fn key_file(which: Which) -> Result<PathBuf, String> {
-    if let Some(path) = std::env::var_os("RUSTCORD_UPDATE_KEY").filter(|_| which == Which::Update) {
+    if let Some(path) = std::env::var_os("CHUDCORD_UPDATE_KEY").filter(|_| which == Which::Update) {
         return Ok(PathBuf::from(path));
     }
     let home = std::env::var_os("USERPROFILE").ok_or("USERPROFILE isn't set")?;
-    Ok(PathBuf::from(home).join(".rustcord-release").join(if which == Which::Update { "update-key" } else { "message-key" }))
+    Ok(PathBuf::from(home).join(".chudcord-release").join(if which == Which::Update { "update-key" } else { "message-key" }))
 }
 
 fn keygen(which: Which) -> Result<(), String> {
@@ -82,8 +82,8 @@ fn keygen(which: Which) -> Result<(), String> {
     let key = ed25519_dalek::SigningKey::from_bytes(&secret);
     println!("Key saved to {}", path.display());
     let (place, without) = match which {
-        Which::Update => ("UPDATE_KEY in apps/rustcord/src/updater.rs", "Back it up offline (`rustcord-sign export`): without it, installed copies can't be updated any more."),
-        Which::Message => ("KEY in apps/rustcord/src/team_message.rs and website/lib/team-message.js", "Lost, or in someone else's hands: make a new one and release a RustCord with it."),
+        Which::Update => ("UPDATE_KEY in apps/chudcord/src/updater.rs", "Back it up offline (`chudcord-sign export`): without it, installed copies can't be updated any more."),
+        Which::Message => ("KEY in apps/chudcord/src/team_message.rs and website/lib/team-message.js", "Lost, or in someone else's hands: make a new one and release a Chudcord with it."),
     };
     println!("Public key ({place}):");
     println!("{}", hex(key.verifying_key().as_bytes()));
@@ -128,16 +128,16 @@ fn sign(file: &str, version: &str) -> Result<(), String> {
     let signature = key.sign(update_message(version, &sha256).as_bytes());
     let out = format!("{file}.sig");
     std::fs::write(&out, format!("{}\n", hex(&signature.to_bytes()))).map_err(|e| format!("{out}: {e}"))?;
-    println!("Signed {file} as RustCord {version}");
+    println!("Signed {file} as Chudcord {version}");
     Ok(())
 }
 
 /// What is signed: the version and the download's SHA-256 (lowercase hex),
 /// so a signed download can't be published again as another version. (The
-/// "RustCordSetup" prefix is the same for every download.) The
+/// "ChudcordSetup" prefix is the same for every download.) The
 /// updater builds the same text (`update_message` in updater.rs).
 fn update_message(version: &str, sha256: &str) -> String {
-    format!("RustCordSetup {version} {sha256}")
+    format!("ChudcordSetup {version} {sha256}")
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -202,7 +202,7 @@ mod tests {
     #[test]
     fn the_signed_text_is_the_updaters() {
         // The same text as updater.rs's test: the two must never differ.
-        assert_eq!(super::update_message("0.4.48", "ab01"), "RustCordSetup 0.4.48 ab01");
+        assert_eq!(super::update_message("0.4.48", "ab01"), "ChudcordSetup 0.4.48 ab01");
         assert_eq!(super::unhex("00ff10"), Some(vec![0, 255, 16]));
         assert_eq!(super::unhex("0"), None);
         assert_eq!(super::hex(&[0, 255, 16]), "00ff10");

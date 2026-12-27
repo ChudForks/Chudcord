@@ -1,6 +1,6 @@
 //! ViewProfilePicture, after the BetterDiscord plugin by Skamt: buttons in a
 //! profile's banner that open the avatar and the banner at full size.
-//! RustCord draws them.
+//! Chudcord draws them.
 
 use crate::{Category, Plugin, PluginMeta};
 

@@ -1,5 +1,5 @@
 //! More Vencord plugins the client does the work for (see
-//! [`super::ui_plugins`] for the pattern): RustCord looks each up by its
+//! [`super::ui_plugins`] for the pattern): Chudcord looks each up by its
 //! `*_ID`; the switch, the settings and the small rules live here.
 
 use crate::{Category, Plugin, PluginMeta, PluginSettings, SettingDef};

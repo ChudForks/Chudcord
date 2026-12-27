@@ -64,7 +64,7 @@ impl DeviceSound {
         };
         // A thread of its own: the capture's thread keeps the COM apartment it has.
         std::thread::Builder::new()
-            .name("rustcord-device-sound".into())
+            .name("chudcord-device-sound".into())
             .spawn(move || {
                 let _done = done_send;
                 let used = crate::call_microphone::Input::shared();

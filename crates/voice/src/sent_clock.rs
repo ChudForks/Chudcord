@@ -1,5 +1,5 @@
 //! The clock reports (RTCP sender reports, RFC 3550 section 6.4.1) that go out with what
-//! RustCord sends. Sound and picture each count time on a clock of their own; a report says
+//! Chudcord sends. Sound and picture each count time on a clock of their own; a report says
 //! what time it was at one point of each, which is how the people watching play them
 //! together. Without them their Discord plays each as it arrives, and the sound of a share
 //! comes late. Discord's own clients send the same reports.

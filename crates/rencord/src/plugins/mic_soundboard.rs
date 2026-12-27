@@ -6,7 +6,7 @@
 //! It can also play another application's live audio (on Windows and Linux) through
 //! your mic, with its own volume, mixed with the microphone and sounds.
 //!
-//! RustCord does the work in the client (the picker, decoding the sound,
+//! Chudcord does the work in the client (the picker, decoding the sound,
 //! capturing the application, mixing it into the microphone after noise
 //! suppression); this file holds the settings and the decisions, so they
 //! can be tested on their own. Nothing here unmutes you: muted, deafened,

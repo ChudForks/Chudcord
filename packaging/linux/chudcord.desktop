@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Chudcord
+GenericName=Discord Client
+Comment=A lightweight, native Discord client
+Exec=chudcord
+Icon=chudcord
+Terminal=false
+Categories=Network;InstantMessaging;Chat;
+StartupWMClass=chudcord
+Actions=safe-mode;
+
+[Desktop Action safe-mode]
+Name=Safe Mode
+Exec=chudcord --safe-mode

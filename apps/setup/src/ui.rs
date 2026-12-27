@@ -1,5 +1,5 @@
 //! The installer's and uninstaller's window: one dark window drawn with
-//! Direct2D, with RustCord's logo at the top and its orange on the buttons.
+//! Direct2D, with Chudcord's logo at the top and its blurple on the buttons.
 //! Its page changes in place (options → progress → result) without the
 //! window closing in between. Keyboard: Tab / Shift+Tab move between
 //! controls, Enter and Space press them, Esc cancels.
@@ -48,7 +48,7 @@ pub const CANCEL: i32 = 2;
 pub enum Icon {
     /// No badge: the logo at the top says enough.
     App,
-    /// Finished well: an orange tick.
+    /// Finished well: a blurple tick.
     Done,
     Info,
     Warning,
@@ -81,11 +81,11 @@ pub struct Page {
     pub folder: Option<Folder>,
     pub toggles: Vec<Toggle>,
     pub progress: bool,
-    /// (id, label). The first is the main (orange) one, drawn rightmost and
+    /// (id, label). The first is the main (blurple) one, drawn rightmost and
     /// pressed by Enter, unless it is [`CANCEL`]. Ids are the caller's own,
     /// except [`CANCEL`].
     pub buttons: Vec<(i32, String)>,
-    /// The main button deletes something: red, not orange.
+    /// The main button deletes something: red, not blurple.
     pub danger: bool,
 }
 
@@ -125,7 +125,7 @@ impl Page {
     }
 }
 
-/// RustCord's own font (the installer has it in its archive, see
+/// Chudcord's own font (the installer has it in its archive, see
 /// `archive_fonts`), for the windows opened after this; without it they use
 /// Segoe UI. (Font files are not built into the program itself: a few hundred
 /// kilobytes of them made Microsoft Defender's machine learning call the
@@ -134,7 +134,7 @@ pub fn set_fonts(fonts: Vec<Vec<u8>>) {
     FONT_FILES.with(|f| *f.borrow_mut() = fonts);
 }
 
-/// What the top of every window of this program says under "RustCord", and
+/// What the top of every window of this program says under "Chudcord", and
 /// the steps shown under it (none: no step bar).
 pub fn set_header(subtitle: &str, steps: &[&str]) {
     HEADER.with(|h| *h.borrow_mut() = (subtitle.to_string(), steps.iter().map(|s| s.to_string()).collect()));
@@ -260,11 +260,11 @@ const TEXT: u32 = 0xf2f3f5;
 const TEXT_SOFT: u32 = 0xb5bac1;
 const TEXT_MUTED: u32 = 0x949ba4;
 const TEXT_FAINT: u32 = 0x6d6f78;
-/// The logo's orange.
-const ORANGE: u32 = 0xf74c00;
-const ORANGE_LIGHT: u32 = 0xff7a33;
-const ORANGE_TOP: u32 = 0xff6a1f;
-const ORANGE_BOTTOM: u32 = 0xe54700;
+/// The logo's blurple.
+const ACCENT: u32 = 0x5864ee;
+const ACCENT_LIGHT: u32 = 0x808aff;
+const ACCENT_TOP: u32 = 0x6a75f6;
+const ACCENT_BOTTOM: u32 = 0x4a55dc;
 const RED_TOP: u32 = 0xec4f54;
 const RED_BOTTOM: u32 = 0xc9343a;
 const YELLOW: u32 = 0xf0b232;
@@ -275,7 +275,7 @@ const CLOSE_HOVER: u32 = 0xe81123;
 
 /// The logo, drawn at the window's top left (by Direct2D's SVG renderer, so
 /// it is sharp at any scale).
-const LOGO_SVG: &str = include_str!("../../rustcord/assets/rustcord.svg");
+const LOGO_SVG: &str = include_str!("../../chudcord/assets/chudcord.svg");
 
 const REGULAR: u32 = 400;
 const MEDIUM: u32 = 500;
@@ -565,12 +565,12 @@ const ANIMATION_TIMER: usize = 2;
 
 unsafe fn create_window(state: &State) -> windows::core::Result<HWND> {
     let module = GetModuleHandleW(None)?;
-    let class = w!("RustCordSetupWindow");
+    let class = w!("ChudcordSetupWindow");
     let wc = WNDCLASSEXW {
         cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
         lpfnWndProc: Some(window_proc),
         hInstance: module.into(),
-        // (Its icon: resource number 1, RustCord's.)
+        // (Its icon: resource number 1, Chudcord's.)
         hIcon: LoadIconW(module, PCWSTR(std::ptr::without_provenance(1))).unwrap_or_default(),
         hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
         lpszClassName: class,
@@ -607,7 +607,7 @@ unsafe fn create_window(state: &State) -> windows::core::Result<HWND> {
     let mut y = work.top + ((work.bottom - work.top) - h) / 2;
     // (A debug build's preview can be put somewhere: "x,y" in screen pixels.)
     if cfg!(debug_assertions) {
-        if let Some((px, py)) = std::env::var("RUSTCORD_SETUP_PREVIEW_AT").ok().and_then(|v| v.split_once(',').and_then(|(a, b)| Some((a.trim().parse().ok()?, b.trim().parse().ok()?)))) {
+        if let Some((px, py)) = std::env::var("CHUDCORD_SETUP_PREVIEW_AT").ok().and_then(|v| v.split_once(',').and_then(|(a, b)| Some((a.trim().parse().ok()?, b.trim().parse().ok()?)))) {
             (x, y) = (px, py);
         }
     }
@@ -776,7 +776,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, 
 struct Resources {
     d2d: ID2D1Factory,
     dwrite: IDWriteFactory,
-    /// RustCord's font, if it is built in and this Windows can load it.
+    /// Chudcord's font, if it is built in and this Windows can load it.
     fonts: Option<(IDWriteFontCollection, String)>,
     /// The system font for each weight: Segoe UI Variable (Windows 11) or Segoe UI.
     system_font: String,
@@ -1110,8 +1110,8 @@ impl Painter<'_> {
                     rt.BeginDraw();
                     rt.Clear(Some(&color(BACKGROUND, 1.0)));
                     let painter = Painter { res: self.res, rt: rt.clone().into(), brush: self.brush.clone(), alpha: 1.0, center: false };
-                    painter.glow(pt(70.0, 40.0), 360.0, 260.0, ORANGE, 0.20);
-                    painter.glow(pt(WIDTH + 30.0, HEIGHT * 0.70), 280.0, 300.0, ORANGE, 0.05);
+                    painter.glow(pt(70.0, 40.0), 360.0, 260.0, ACCENT, 0.20);
+                    painter.glow(pt(WIDTH + 30.0, HEIGHT * 0.70), 280.0, 300.0, ACCENT, 0.05);
                     rt.EndDraw(None, None).ok()?;
                     rt.GetBitmap().ok()
                 })
@@ -1238,8 +1238,8 @@ fn draw(p: &mut Painter, view: &mut View) -> bool {
         for (i, label) in steps.iter().enumerate() {
             let x = MARGIN + i as f32 * (seg + 10.0);
             let (bar, bar_a, text, weight) = match i.cmp(&step) {
-                std::cmp::Ordering::Less => (ORANGE, 0.55, TEXT_MUTED, MEDIUM),
-                std::cmp::Ordering::Equal => (ORANGE, 1.0, TEXT, SEMIBOLD),
+                std::cmp::Ordering::Less => (ACCENT, 0.55, TEXT_MUTED, MEDIUM),
+                std::cmp::Ordering::Equal => (ACCENT, 1.0, TEXT, SEMIBOLD),
                 std::cmp::Ordering::Greater => (LINE, 1.0, TEXT_FAINT, MEDIUM),
             };
             p.fill(Rect::new(x, y, seg, 4.0), 2.0, bar, bar_a);
@@ -1278,7 +1278,7 @@ fn draw(p: &mut Painter, view: &mut View) -> bool {
         let cx = if result { WIDTH / 2.0 } else { MARGIN + 28.0 };
         let (cy, r) = (y + 28.0, 28.0 * pop.max(0.0));
         let (fill, mark) = match page.icon {
-            Icon::Done => (ORANGE, 0xffffff),
+            Icon::Done => (ACCENT, 0xffffff),
             Icon::Error => (RED_BOTTOM, 0xffffff),
             Icon::Warning => (YELLOW, 0x1e1f22),
             _ => (0x3a3c43, 0xffffff),
@@ -1313,11 +1313,11 @@ fn draw(p: &mut Painter, view: &mut View) -> bool {
         let field = Rect::new(MARGIN, y, content_w, 48.0);
         let hover = h(Hit::Folder).min(1.0);
         p.fill(field, 10.0, FIELD, 1.0);
-        p.outline(field.inflate(-0.5), 9.5, mix(LINE, ORANGE, hover * 0.8), 1.0, 1.0);
+        p.outline(field.inflate(-0.5), 9.5, mix(LINE, ACCENT, hover * 0.8), 1.0, 1.0);
         // A folder.
         let (fx, fy) = (field.x + 16.0, field.y + 16.0);
-        p.fill(Rect::new(fx, fy, 8.0, 5.0), 1.5, ORANGE, 1.0);
-        p.fill(Rect::new(fx, fy + 2.5, 18.0, 13.0), 2.5, ORANGE, 1.0);
+        p.fill(Rect::new(fx, fy, 8.0, 5.0), 1.5, ACCENT, 1.0);
+        p.fill(Rect::new(fx, fy + 2.5, 18.0, 13.0), 2.5, ACCENT, 1.0);
         p.fill(Rect::new(fx + 1.5, fy + 6.0, 15.0, 1.2), 0.0, 0xffffff, 0.35);
         let change = crate::tr("Change");
         let (cw, _) = p.res.measure(change, 14.0, SEMIBOLD, 200.0, false);
@@ -1325,7 +1325,7 @@ fn draw(p: &mut Painter, view: &mut View) -> bool {
         let path_w = field.w - 46.0 - cw - 32.0;
         let shown = fit_path(p.res, &folder.path, path_w);
         p.text(&shown, path_x, field.y + 14.0, path_w, 14.5, MEDIUM, TEXT, 1.0, false);
-        p.text(change, field.x + field.w - 16.0 - cw, field.y + 14.5, cw + 2.0, 14.0, SEMIBOLD, mix(ORANGE_LIGHT, 0xffa070, hover), 1.0, false);
+        p.text(change, field.x + field.w - 16.0 - cw, field.y + 14.5, cw + 2.0, 14.0, SEMIBOLD, mix(ACCENT_LIGHT, 0xa9b0ff, hover), 1.0, false);
         targets.push((Hit::Folder, field));
         y += 48.0 + 8.0;
         if !folder.note.is_empty() {
@@ -1348,13 +1348,13 @@ fn draw(p: &mut Painter, view: &mut View) -> bool {
         }
         p.text(&toggle.label, MARGIN, y + 11.0, text_w, 15.0, MEDIUM, TEXT, 1.0, true);
         p.text(&toggle.detail, MARGIN, y + 32.0 + label_extra, text_w, 13.0, REGULAR, TEXT_MUTED, 1.0, true);
-        // The switch: grey with a cross when off, orange with a tick when on.
+        // The switch: grey with a cross when off, blurple with a tick when on.
         let on = view.switches.get(i).copied().unwrap_or(0.0);
         let s = Rect::new(MARGIN + content_w - 42.0, y + (row_h - 24.0) / 2.0, 42.0, 24.0);
-        p.fill(s, 12.0, mix(SWITCH_OFF, ORANGE, on), 1.0);
+        p.fill(s, 12.0, mix(SWITCH_OFF, ACCENT, on), 1.0);
         let knob_x = s.x + 12.0 + (s.w - 24.0) * ease_out(on);
         p.circle(knob_x, s.y + 12.0, 9.0, 0xffffff, 1.0);
-        let mark = mix(SWITCH_OFF, ORANGE, on);
+        let mark = mix(SWITCH_OFF, ACCENT, on);
         if on > 0.5 {
             let (kx, ky) = (knob_x, s.y + 12.0);
             p.polyline(&[pt(kx - 4.0, ky), pt(kx - 1.0, ky + 3.0), pt(kx + 4.0, ky - 3.0)], 1.0, mark, 1.0, 1.8);
@@ -1377,7 +1377,7 @@ fn draw(p: &mut Painter, view: &mut View) -> bool {
         p.fill(track, 5.0, LINE, 1.0);
         let done_w = (content_w * view.progress_shown).max(10.0);
         let bar = Rect::new(MARGIN, y, done_w, 10.0);
-        if let Some(brush) = p.gradient(pt(bar.x, 0.0), pt(bar.x + content_w, 0.0), &[(0.0, ORANGE, 1.0), (1.0, ORANGE_LIGHT, 1.0)]) {
+        if let Some(brush) = p.gradient(pt(bar.x, 0.0), pt(bar.x + content_w, 0.0), &[(0.0, ACCENT, 1.0), (1.0, ACCENT_LIGHT, 1.0)]) {
             // SAFETY: plain Direct2D call.
             unsafe { p.rt.FillRoundedRectangle(&bar.round(5.0), &brush) };
         }
@@ -1392,7 +1392,7 @@ fn draw(p: &mut Painter, view: &mut View) -> bool {
                 p.rt.PopAxisAlignedClip();
             }
         }
-        p.glow(pt(bar.x + bar.w, y + 5.0), 28.0, 12.0, ORANGE_LIGHT, 0.3);
+        p.glow(pt(bar.x + bar.w, y + 5.0), 28.0, 12.0, ACCENT_LIGHT, 0.3);
     }
 
     // Footer with the buttons, the main one rightmost.
@@ -1415,10 +1415,10 @@ fn draw(p: &mut Painter, view: &mut View) -> bool {
         let (hover, press) = (h(hit).min(1.0), (h(hit) - 1.0).max(0.0));
         let a = if enabled { 1.0 } else { 0.45 };
         if main {
-            let (top, bottom) = if page.danger { (RED_TOP, RED_BOTTOM) } else { (ORANGE_TOP, ORANGE_BOTTOM) };
+            let (top, bottom) = if page.danger { (RED_TOP, RED_BOTTOM) } else { (ACCENT_TOP, ACCENT_BOTTOM) };
             let lift = hover * 0.12 - press * 0.15;
             let (top, bottom) = (lighten(top, lift), lighten(bottom, lift));
-            p.glow(pt(r.x + r.w / 2.0, r.y + r.h / 2.0 + 6.0), r.w * 0.7, 30.0, if page.danger { RED_BOTTOM } else { ORANGE }, (0.18 + 0.22 * hover) * a);
+            p.glow(pt(r.x + r.w / 2.0, r.y + r.h / 2.0 + 6.0), r.w * 0.7, 30.0, if page.danger { RED_BOTTOM } else { ACCENT }, (0.18 + 0.22 * hover) * a);
             if let Some(brush) = p.gradient(pt(0.0, r.y), pt(0.0, r.y + r.h), &[(0.0, top, a), (1.0, bottom, a)]) {
                 // SAFETY: plain Direct2D call.
                 unsafe { p.rt.FillRoundedRectangle(&r.round(9.0), &brush) };
@@ -1443,7 +1443,7 @@ fn draw(p: &mut Painter, view: &mut View) -> bool {
     if view.keyboard {
         if let Some((hit, r)) = targets.iter().find(|(hit, _)| Some(*hit) == view.focus) {
             let radius = if matches!(hit, Hit::Toggle(_) | Hit::Folder) { 12.0 } else { 11.0 };
-            p.outline(r.inflate(3.0), radius, ORANGE_LIGHT, 1.0, 2.0);
+            p.outline(r.inflate(3.0), radius, ACCENT_LIGHT, 1.0, 2.0);
         }
     }
     view.targets = targets;

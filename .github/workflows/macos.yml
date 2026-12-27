@@ -1,5 +1,5 @@
-# Builds RustCord for macOS on GitHub's machines: an Apple Silicon and an Intel
-# build, joined into one RustCord.app in a .dmg, which is then started on a Mac
+# Builds Chudcord for macOS on GitHub's machines: an Apple Silicon and an Intel
+# build, joined into one Chudcord.app in a .dmg, which is then started on a Mac
 # and photographed. A pull request only gets the tests, which compile the same
 # code; every push gets the .dmg under the run's "Artifacts". A version tag
 # (v1.2.3) also attaches it to that version's draft release, next to the Windows
@@ -12,7 +12,7 @@ on:
     branches: [main, macos]
     tags: ["v*"]
     paths-ignore: &no-app-code
-      # Nothing here ends up in RustCord for macOS. (A version tag always builds.)
+      # Nothing here ends up in Chudcord for macOS. (A version tag always builds.)
       - "*.md"
       - "apps/setup/i18n/**"
       - "apps/setup/src/**"
@@ -50,7 +50,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 env:
-  # The oldest macOS RustCord runs on, for Rust and the bundled C libraries alike.
+  # The oldest macOS Chudcord runs on, for Rust and the bundled C libraries alike.
   MACOSX_DEPLOYMENT_TARGET: "11.0"
 
 # Everything runs on Intel machines, which build for both. GitHub often has no Apple
@@ -58,9 +58,9 @@ env:
 # each of those failed its run (1 of 58 on Intel).
 jobs:
   build:
-    # The commit that starts a version ("RustCord 1.2.3: ...") is pushed with its tag, which
+    # The commit that starts a version ("Chudcord 1.2.3: ...") is pushed with its tag, which
     # builds the same code: once is enough.
-    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'RustCord 0.')) }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'Chudcord 0.')) }}
     strategy:
       matrix:
         target: [aarch64-apple-darwin, x86_64-apple-darwin]
@@ -94,22 +94,22 @@ jobs:
         # The badge registry's address comes from a repository secret, like
         # registry-url.local on Windows; without it the build has no registry.
         env:
-          RUSTCORD_REGISTRY_URL: ${{ secrets.RUSTCORD_REGISTRY_URL }}
-        # And the Now Playing helper that goes in RustCord.app's Frameworks.
-        run: cargo build --locked --release -p rustcord -p nowplaying-mac-helper --target ${{ matrix.target }}
+          CHUDCORD_REGISTRY_URL: ${{ secrets.CHUDCORD_REGISTRY_URL }}
+        # And the Now Playing helper that goes in Chudcord.app's Frameworks.
+        run: cargo build --locked --release -p chudcord -p nowplaying-mac-helper --target ${{ matrix.target }}
 
       - uses: actions/upload-artifact@v7
         with:
-          name: rustcord-${{ matrix.target }}
+          name: chudcord-${{ matrix.target }}
           path: |
-            target/${{ matrix.target }}/release/rustcord
+            target/${{ matrix.target }}/release/chudcord
             target/${{ matrix.target }}/release/libnowplaying_mac_helper.dylib
           retention-days: 3
 
   test:
-    # The commit that starts a version ("RustCord 1.2.3: ...") is pushed with its tag, which
+    # The commit that starts a version ("Chudcord 1.2.3: ...") is pushed with its tag, which
     # builds the same code: once is enough.
-    if: ${{ github.event_name != 'push' || github.ref_type == 'tag' || !startsWith(github.event.head_commit.message, 'RustCord 0.') }}
+    if: ${{ github.event_name != 'push' || github.ref_type == 'tag' || !startsWith(github.event.head_commit.message, 'Chudcord 0.') }}
     runs-on: ${{ inputs.apple-silicon && 'macos-15' || 'macos-15-intel' }}
     env:
       # Without debug information the tests build faster and their cache is smaller. A
@@ -127,7 +127,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Test
-        run: cargo test --locked -p discord -p nowplaying -p nowplaying-mac-helper -p rencord -p voice -p rustcord -p egui-winit
+        run: cargo test --locked -p discord -p nowplaying -p nowplaying-mac-helper -p rencord -p voice -p chudcord -p egui-winit
 
   package:
     needs: build
@@ -139,10 +139,10 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: rustcord-*
+          pattern: chudcord-*
 
       - name: Package
-        run: sh packaging/macos/package.sh rustcord-aarch64-apple-darwin/rustcord rustcord-x86_64-apple-darwin/rustcord
+        run: sh packaging/macos/package.sh chudcord-aarch64-apple-darwin/chudcord chudcord-x86_64-apple-darwin/chudcord
 
       - name: Smoke test
         run: sh packaging/macos/smoke-test.sh
@@ -150,13 +150,13 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: rustcord-macos-smoke-test
+          name: chudcord-macos-smoke-test
           path: dist/smoke/
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v7
         with:
-          name: rustcord-macos-universal
+          name: chudcord-macos-universal
           path: |
             dist/*.dmg
             dist/*.dmg.sha256
@@ -173,7 +173,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: rustcord-macos-universal
+          name: chudcord-macos-universal
           path: dist
 
       - name: Attach to the draft release

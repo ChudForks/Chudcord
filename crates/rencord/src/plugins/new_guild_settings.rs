@@ -33,7 +33,7 @@ impl Plugin for NewGuildSettings {
     fn meta(&self) -> PluginMeta {
         PluginMeta {
             id: "NewGuildSettings", name: "NewGuildSettings",
-            description: "Applies your notification and channel choices once when you join a server in RustCord. These settings sync with Discord.",
+            description: "Applies your notification and channel choices once when you join a server in Chudcord. These settings sync with Discord.",
             authors: &["RustCord"], vencord_equivalent: Some("NewGuildSettings"), default_enabled: false, category: Category::ServersAndChannels,
         }
     }

@@ -3,7 +3,7 @@
 //! The picture is the one `egui_glow` (crates/vendor/egui_glow) draws with
 //! OpenGL: the same shaders, blending and rounding. What differs is the
 //! driver behind it. NVIDIA's OpenGL driver takes 50 to 100 MB more of
-//! RustCord's memory than its Direct3D driver, and more than twice the CPU
+//! Chudcord's memory than its Direct3D driver, and more than twice the CPU
 //! time for the same frame (measured 2026-12-25 on a GTX 1060).
 //!
 //! One [`Painter`] holds the textures and draws every window, each through a
@@ -72,7 +72,7 @@ pub struct Device {
 }
 
 impl Device {
-    /// The card Windows gives RustCord. An error where there is none with
+    /// The card Windows gives Chudcord. An error where there is none with
     /// Direct3D 10's features or later.
     pub fn new() -> Result<Self> {
         // The driver's own helper threads take more than they give here: a
@@ -137,7 +137,7 @@ impl Device {
         // window that is gone.
         unsafe {
             self.factory.CreateSwapChain(&self.device, &desc, &mut swap_chain).ok()?;
-            // Alt+Enter and full screen are RustCord's own.
+            // Alt+Enter and full screen are Chudcord's own.
             self.factory.MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER | DXGI_MWA_NO_WINDOW_CHANGES)?;
         }
         Ok(Surface { device: self.clone(), swap_chain: made(swap_chain)?, target: [None], size })

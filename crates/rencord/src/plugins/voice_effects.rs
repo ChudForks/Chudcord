@@ -1,4 +1,4 @@
-//! VoiceEffects only changes the microphone. RustCord's Mic Test uses
+//! VoiceEffects only changes the microphone. Chudcord's Mic Test uses
 //! the same signal path, so a call isn't needed to try the effects.
 
 use crate::{Category, Plugin, PluginMeta, PluginSettings, SettingDef};

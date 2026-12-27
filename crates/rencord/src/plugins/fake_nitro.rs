@@ -5,7 +5,7 @@
 //! and their link previews are hidden. Every Go Live resolution and frame
 //! rate can be picked.
 //!
-//! RustCord does the work in the client (the pickers, sending, drawing, the
+//! Chudcord does the work in the client (the pickers, sending, drawing, the
 //! Go Live window); this file holds the settings and the parts that are
 //! plain text, so they can be tested on their own. Everyone else sees a
 //! link (or a GIF file): nothing here pretends to Discord that you have Nitro.
@@ -163,7 +163,7 @@ impl Options {
     }
 
     /// A custom emoji's picture, as Discord web's `getEmojiURL` names it
-    /// (RustCord's `emoji_url`), with Vencord's `name` and `lossless`.
+    /// (Chudcord's `emoji_url`), with Vencord's `name` and `lossless`.
     pub fn emoji_url(&self, id: Id, name: &str, animated: bool) -> String {
         format!("https://cdn.discordapp.com/emojis/{id}.{}?size={}&name={}&lossless=true", if animated { "gif" } else { "png" }, self.emoji_size, encode(name))
     }

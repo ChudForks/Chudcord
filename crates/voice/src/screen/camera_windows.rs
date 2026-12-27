@@ -1,4 +1,4 @@
-// RustCord: webcam capture, a third capture source beside monitors and windows.
+// Chudcord: webcam capture, a third capture source beside monitors and windows.
 //! A camera read through Media Foundation's source reader as top-down BGRA pictures, fed
 //! into the same queue as the screen capture so the encoder, preview and pacing are shared.
 // FFI: the Media Foundation calls are unsafe, each block states what it relies on.
@@ -35,7 +35,7 @@ pub(crate) struct Device {
 struct Runtime;
 impl Runtime {
     fn open() -> Result<Self, &'static str> {
-        // SAFETY: Balanced in Drop on the same thread; every caller is a thread RustCord owns.
+        // SAFETY: Balanced in Drop on the same thread; every caller is a thread Chudcord owns.
         unsafe {
             CoInitializeEx(None, COINIT_MULTITHREADED)
                 .ok()
@@ -121,7 +121,7 @@ fn on_thread<T: Send + 'static>(
     name: &str,
     work: impl FnOnce() -> Result<T, &'static str> + Send + 'static,
 ) -> Result<T, &'static str> {
-    // A thread RustCord owns has its own COM apartment whatever the caller's thread uses.
+    // A thread Chudcord owns has its own COM apartment whatever the caller's thread uses.
     std::thread::Builder::new()
         .name(name.into())
         .spawn(work)
@@ -133,7 +133,7 @@ fn on_thread<T: Send + 'static>(
 /// Connected cameras (blocking, tens of milliseconds): Media Foundation's, then those
 /// only DirectShow offers (virtual cameras such as OBS's).
 pub(crate) fn devices() -> Result<Vec<Device>, &'static str> {
-    on_thread("rustcord-cameras", || {
+    on_thread("chudcord-cameras", || {
         let _runtime = Runtime::open()?;
         // SAFETY: COM and Media Foundation run on this thread for the call.
         let found = unsafe { activates() }.unwrap_or_default();
@@ -189,7 +189,7 @@ unsafe fn open(id: u64, want: (u32, u32), rate: u32) -> Result<(Reader, u32, u32
         let mut attributes = None;
         MFCreateAttributes(&mut attributes, 1).map_err(|_| OPEN_FAILED)?;
         let attributes = attributes.ok_or(OPEN_FAILED)?;
-        // Colour conversion (and MJPEG decoding) to the BGRA RustCord asks for below.
+        // Colour conversion (and MJPEG decoding) to the BGRA Chudcord asks for below.
         attributes
             .SetUINT32(&MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING, 1)
             .map_err(|_| OPEN_FAILED)?;
@@ -253,7 +253,7 @@ fn rate_rank(fps: f64, rate: u32) -> i64 {
 pub(super) fn container(id: u64) -> Option<GUID> {
     use windows::Win32::Devices::DeviceAndDriverInstallation::*;
     use windows::Win32::Devices::Properties::{DEVPKEY_Device_ContainerId, DEVPKEY_Device_InstanceId, DEVPROPTYPE};
-    let link = on_thread("rustcord-camera-device", move || {
+    let link = on_thread("chudcord-camera-device", move || {
         let _runtime = Runtime::open()?;
         // SAFETY: COM and Media Foundation run on this thread for the call.
         let found = unsafe { activates() }?.into_iter().find(|(_, device, _)| device.id == id);
@@ -290,7 +290,7 @@ pub(super) fn sound_container(input: &str) -> Option<GUID> {
     const CONTAINER: windows::Win32::Foundation::PROPERTYKEY =
         windows::Win32::Foundation::PROPERTYKEY { fmtid: GUID::from_u128(0x8c7ed206_3f8a_4827_b3ab_ae9e1faefc6c), pid: 2 };
     let endpoint: Vec<u16> = input.rsplit_once(':').map_or(input, |(_, id)| id).encode_utf16().chain([0]).collect();
-    on_thread("rustcord-sound-device", move || {
+    on_thread("chudcord-sound-device", move || {
         let _runtime = Runtime::open()?;
         // SAFETY: COM runs on this thread for the call; the value is read as what its type
         // says it is, and freed.
@@ -317,7 +317,7 @@ fn physical(container: GUID) -> Option<GUID> {
 /// The size the camera will deliver when asked for `want` (blocking: opens the camera
 /// briefly).
 pub(crate) fn size(id: u64, want: (u32, u32)) -> Result<(u32, u32), &'static str> {
-    on_thread("rustcord-camera-probe", move || {
+    on_thread("chudcord-camera-probe", move || {
         let _runtime = Runtime::open()?;
         // SAFETY: COM and Media Foundation run on this thread for the call.
         match unsafe { open(id, want, 30) } {
@@ -417,7 +417,7 @@ impl Camera {
         let stopping = halt.clone();
         let (opened_send, opened) = std::sync::mpsc::sync_channel::<Result<(), &'static str>>(1);
         std::thread::Builder::new()
-            .name("rustcord-camera".into())
+            .name("chudcord-camera".into())
             .spawn(move || {
                 let runtime = Runtime::open();
                 // SAFETY: Media Foundation runs on this thread until the end of the closure.

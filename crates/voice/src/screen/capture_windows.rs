@@ -1,9 +1,9 @@
 // Adapted from Serein (https://github.com/ViceVerse-cz/Serein) at commit a0e72cc,
 // file `crates/discord-voice/src/screen/capture_windows.rs`.
-// Copyright (c) 2026 Serein contributors. Licensed under MIT OR Apache-2.0; RustCord's
+// Copyright (c) 2026 Serein contributors. Licensed under MIT OR Apache-2.0; Chudcord's
 // modifications are under the same terms. See crates/voice/NOTICE.md.
 //
-// RustCord changes: RustCord's source list (cloaked and desktop windows skipped), frame
+// Chudcord changes: Chudcord's source list (cloaked and desktop windows skipped), frame
 // buffers recycled from the encoder, one-frame thumbnails, a failed system-audio loopback
 // no longer ends the share, the pointer is drawn into frames instead of by Windows, whole
 // screens go through Desktop Duplication on Windows 10 (duplication_windows.rs), and a game
@@ -97,8 +97,8 @@ fn cloaked(window: &Window) -> bool {
 }
 
 /// The window's size, or for a minimized one the size it comes back at: a minimized window
-/// measures 160x28, and a fullscreen game picked from RustCord is minimized by the switch
-/// to RustCord, so a share sized from that would stay 160x28 once the game is back (#409).
+/// measures 160x28, and a fullscreen game picked from Chudcord is minimized by the switch
+/// to Chudcord, so a share sized from that would stay 160x28 once the game is back (#409).
 fn window_size(window: &Window) -> Option<(u32, u32)> {
     if minimized(window) {
         return restored_size(window);
@@ -1050,7 +1050,7 @@ mod tests {
             CreateWindowExW(
                 WINDOW_EX_STYLE::default(),
                 windows::core::w!("STATIC"),
-                windows::core::w!("RustCord minimized window test"),
+                windows::core::w!("Chudcord minimized window test"),
                 WS_OVERLAPPEDWINDOW,
                 100,
                 100,

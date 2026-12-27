@@ -1,6 +1,6 @@
-//! CompressToFit (RustCord's own, issue #375): an attachment too big for the
+//! CompressToFit (Chudcord's own, issue #375): an attachment too big for the
 //! account's upload limit is made smaller before it is sent, instead of
-//! Discord refusing it. The work is RustCord's (apps/rustcord/src/compress.rs);
+//! Discord refusing it. The work is Chudcord's (apps/chudcord/src/compress.rs);
 //! this is its switch.
 
 use crate::{Category, Plugin, PluginMeta, SettingDef};
@@ -13,7 +13,7 @@ impl Plugin for CompressToFit {
             SettingDef::select("quality", "Compression quality", "Best starts with the most detail. Balanced leaves room under the upload limit. Smallest reduces picture quality and video bitrate to save data.", "balanced",
                 &[("best", "Best quality that fits"), ("balanced", "Balanced"), ("small", "Smallest")]),
             #[cfg(windows)]
-            SettingDef::select("height", "Maximum video height", "Taller videos shrink to this height without changing their proportions. RustCord may shrink them further to fit.", "1920",
+            SettingDef::select("height", "Maximum video height", "Taller videos shrink to this height without changing their proportions. Chudcord may shrink them further to fit.", "1920",
                 &[("360", "360p"), ("480", "480p"), ("720", "720p"), ("1080", "1080p"), ("1920", "1920p")]),
             #[cfg(windows)]
             SettingDef::select("fps", "Maximum frame rate", "Fewer frames per second leave more room for detail in each frame. Slower videos keep their original frame rate.", "30",

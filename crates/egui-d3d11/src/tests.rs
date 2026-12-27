@@ -41,7 +41,7 @@ fn shaders() {
     let pixel = compiled(s!("pixel"), s!("ps_4_0"));
     // (FNV-1a.)
     let sum = source().bytes().fold(0xcbf2_9ce4_8422_2325_u64, |sum, byte| (sum ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3));
-    if std::env::var_os("RUSTCORD_WRITE_SHADERS").is_some() {
+    if std::env::var_os("CHUDCORD_WRITE_SHADERS").is_some() {
         let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         std::fs::write(src.join("vertex.cso"), &vertex).unwrap();
         std::fs::write(src.join("pixel.cso"), &pixel).unwrap();

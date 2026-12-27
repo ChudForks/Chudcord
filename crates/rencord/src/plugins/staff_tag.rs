@@ -1,5 +1,5 @@
 //! StaffTag, after the BetterDiscord plugin by DevilBro: a crown beside the
-//! names of the people who run a server. RustCord draws it; who gets which
+//! names of the people who run a server. Chudcord draws it; who gets which
 //! is decided here.
 
 use crate::{Category, Plugin, PluginMeta};

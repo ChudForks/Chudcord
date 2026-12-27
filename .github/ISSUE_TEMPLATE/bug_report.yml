@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in RustCord is broken or behaves differently from Discord.
+description: Something in Chudcord is broken or behaves differently from Discord.
 labels: [bug]
 body:
   - type: markdown
@@ -7,12 +7,12 @@ body:
       value: |
         Thanks for reporting! Please [search the open issues](https://github.com/VRonGitHub/RustCord/issues) first, in case it's already known.
 
-        **Never post your Discord token**, and don't report RustCord problems to Discord: RustCord is unofficial.
+        **Never post your Discord token**, and don't report Chudcord problems to Discord: Chudcord is unofficial.
 
   - type: input
     id: version
     attributes:
-      label: RustCord version
+      label: Chudcord version
       description: Shown in Settings → About.
       placeholder: "0.4.37"
     validations:
@@ -78,7 +78,7 @@ body:
     attributes:
       label: Log file
       description: |
-        Settings → Voice & Video → **Log files → Open Folder**, then drag `rustcord.log` in here (`rustcord-previous.log` if RustCord crashed and you've restarted it since).
+        Settings → Voice & Video → **Log files → Open Folder**, then drag `chudcord.log` in here (`chudcord-previous.log` if Chudcord crashed and you've restarted it since).
         Logs never contain your token, but they can name servers, channels and users, so skim the file before attaching it.
 
   - type: textarea

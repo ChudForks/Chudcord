@@ -32,8 +32,8 @@ impl Plugin for AutoDNDWhilePlaying {
     }
 }
 
-/// A status the plugin changed, from what and to what. RustCord keeps it on
-/// disk for each account, so yours comes back even when RustCord was closed
+/// A status the plugin changed, from what and to what. Chudcord keeps it on
+/// disk for each account, so yours comes back even when Chudcord was closed
 /// mid-game.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Changed {

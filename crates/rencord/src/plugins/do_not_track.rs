@@ -1,4 +1,4 @@
-//! DoNotTrack, after the BetterDiscord plugin by Zerebos. RustCord has no
+//! DoNotTrack, after the BetterDiscord plugin by Zerebos. Chudcord has no
 //! telemetry to block; what is left is looking at the programs you run and
 //! telling others about it, and this switches all of that off at once.
 
@@ -13,7 +13,7 @@ impl Plugin for DoNotTrack {
         PluginMeta {
             id: ID,
             name: "DoNotTrack",
-            description: "One switch for no activity at all: RustCord doesn't look for games, take their Rich Presence, share what you play or listen to, or use the RustCord badge. Automatic Streamer Mode needs game detection, so it pauses too. The game overlay, if you turned it on, still knows which game is in front.",
+            description: "One switch for no activity at all: Chudcord doesn't look for games, take their Rich Presence, share what you play or listen to, or use the Chudcord badge. Automatic Streamer Mode needs game detection, so it pauses too. The game overlay, if you turned it on, still knows which game is in front.",
             authors: &["RustCord", "EpicSkydex"],
             vencord_equivalent: None,
             default_enabled: false,

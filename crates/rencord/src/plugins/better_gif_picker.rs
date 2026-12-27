@@ -2,7 +2,7 @@
 //! GIFs instead of the trending page.
 //!
 //! Vencord's version is one patch to Discord's picker: its `resultType` state
-//! starts as `"Favorites"` rather than the trending view. RustCord's picker
+//! starts as `"Favorites"` rather than the trending view. Chudcord's picker
 //! already has that page (`features::GifPage::Favourites`, with its search,
 //! its grid and the star on each tile), so the client only has to start
 //! there each time the GIF tab is entered: see `ui::expression::enter_tab`.

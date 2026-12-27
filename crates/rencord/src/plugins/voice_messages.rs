@@ -2,7 +2,7 @@
 //! microphone button sits in the message box beside the emoji picker; hold it to record,
 //! let go to send, drag away (or press Escape) to cancel.
 //!
-//! Vencord's version records in a dialog opened from the upload button's menu. RustCord's
+//! Vencord's version records in a dialog opened from the upload button's menu. Chudcord's
 //! follows Discord's mobile apps instead (hold to record, release to send) and does the
 //! work in the client: the recording in `voice::VoiceMessageRecorder`, the button and the
 //! recording strip in `ui::voice_message`, the sending in `voice_message.rs`. Everyone sees
