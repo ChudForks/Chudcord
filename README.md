@@ -80,7 +80,7 @@ cargo run --release -- --demo   # made-up servers, no account needed
 cargo run --release             # log in with your Discord account
 ```
 
-The first build takes a while (about 20 minutes on an i7-12700K). Linux and macOS, the installer and
+The first build takes a while: 10 to 20 minutes on a fast PC. Linux and macOS, the installer and
 what to do when a build fails are in the [manual](docs/manual.md#quick-start).
 
 ## More
