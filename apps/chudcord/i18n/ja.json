@@ -3238,7 +3238,7 @@
   "Opened this server on discord.com: Chudcord doesn't have that screen yet.": "このサーバーをdiscord.comで開きました: Chudcordにはまだその画面がありません。",
   "Opening a folder closes the ones already open, so only one is ever open at a time.": "フォルダーを開くと開いているフォルダーを閉じるので、開くのは常に1つだけになります。",
   "Opens Discord in your browser, where you can change this.": "Discordをブラウザーで開きます。ここで変更できます。",
-  "Opens RustCord's GitHub page, where you can star it.": "RustCord の GitHub ページを開きます。そこでスターを付けられます。",
+  "Opens Chudcord's GitHub page, where you can star it.": "Chudcord の GitHub ページを開きます。そこでスターを付けられます。",
   "Opens in your browser": "ブラウザーで開きます",
   "Opens links to other sites without the \"Leaving Chudcord\" prompt. That prompt shows where a link really goes, so only switch this on if you don't need that.": "「Chudcordを終了します」の確認なしで、他のサイトへのリンクを開きます。この確認はリンクの本当の行き先を示すものなので、不要な場合にのみオンにしてください。",
   "Opens on discord.com": "discord.comで開きます",

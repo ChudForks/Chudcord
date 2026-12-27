@@ -67,6 +67,9 @@ if not exist dist mkdir dist
 target\release\chudcord-pack.exe target\release\chudcord-setup.exe "dist\ChudcordSetup-%VER%%SUFFIX%.exe" || exit /b 1
 powershell -NoProfile -Command "$h = (Get-FileHash -Algorithm SHA256 'dist\ChudcordSetup-%VER%%SUFFIX%.exe').Hash.ToLower(); Set-Content -Encoding ascii 'dist\ChudcordSetup-%VER%%SUFFIX%.exe.sha256' ($h + '  ChudcordSetup-%VER%%SUFFIX%.exe')" || exit /b 1
 
+rem What installed copies read to hear of a new version: attach it to the release too.
+> dist\latest.json echo {"stable":"%VER%","beta":"%VER%"}
+
 rem The update key's signature, made where the key is (only the maintainer's PC).
 if exist "dist\ChudcordSetup-%VER%%SUFFIX%.exe.sig" del "dist\ChudcordSetup-%VER%%SUFFIX%.exe.sig"
 set "KEY=%CHUDCORD_UPDATE_KEY%"

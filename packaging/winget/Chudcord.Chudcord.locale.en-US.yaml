@@ -4,13 +4,13 @@ PackageIdentifier: Chudcord.Chudcord
 PackageVersion: $version
 PackageLocale: en-US
 Publisher: Chudcord
-PublisherUrl: https://github.com/VRonGitHub/RustCord
-PublisherSupportUrl: https://github.com/VRonGitHub/RustCord/issues
+PublisherUrl: https://github.com/ChudForks/Chudcord
+PublisherSupportUrl: https://github.com/ChudForks/Chudcord/issues
 Author: VRonGitHub
 PackageName: Chudcord
-PackageUrl: https://github.com/VRonGitHub/RustCord
+PackageUrl: https://github.com/ChudForks/Chudcord
 License: PolyForm Noncommercial 1.0.0
-LicenseUrl: https://github.com/VRonGitHub/RustCord/blob/main/LICENSE
+LicenseUrl: https://github.com/ChudForks/Chudcord/blob/main/LICENSE
 Copyright: Copyright (c) 2026 VRonGitHub
 ShortDescription: A lightweight, native Discord client written in Rust.
 Description: |-
@@ -24,6 +24,6 @@ Tags:
 - native
 - rust
 - voice-chat
-ReleaseNotesUrl: https://github.com/VRonGitHub/RustCord/releases/tag/v$version
+ReleaseNotesUrl: https://github.com/ChudForks/Chudcord/releases/tag/v$version
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0

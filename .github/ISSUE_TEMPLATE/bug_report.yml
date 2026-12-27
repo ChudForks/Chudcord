@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting! Please [search the open issues](https://github.com/VRonGitHub/RustCord/issues) first, in case it's already known.
+        Thanks for reporting! Please [search the open issues](https://github.com/ChudForks/Chudcord/issues) first, in case it's already known.
 
         **Never post your Discord token**, and don't report Chudcord problems to Discord: Chudcord is unofficial.
 

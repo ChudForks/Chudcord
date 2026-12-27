@@ -9,15 +9,15 @@ private form in [SECURITY.md](SECURITY.md), never into a public issue.
 
 ## Ways to help
 
-- **Report a bug** with the [bug report form](https://github.com/VRonGitHub/RustCord/issues/new?template=bug_report.yml).
+- **Report a bug** with the [bug report form](https://github.com/ChudForks/Chudcord/issues/new?template=bug_report.yml).
   The log file it asks for helps the most.
 - **Point out a difference from Discord.** Anything that looks or behaves differently from
   Discord's web client is a bug too. A screenshot of both side by side is the best report.
-- **Ask for a feature** with the [feature request form](https://github.com/VRonGitHub/RustCord/issues/new?template=feature_request.yml).
+- **Ask for a feature** with the [feature request form](https://github.com/ChudForks/Chudcord/issues/new?template=feature_request.yml).
   Search the open issues first: a 👍 on an existing one helps more than a new one.
 - **Fix something.** Issues labelled
-  [good first issue](https://github.com/VRonGitHub/RustCord/labels/good%20first%20issue) and
-  [help wanted](https://github.com/VRonGitHub/RustCord/labels/help%20wanted) are a good start.
+  [good first issue](https://github.com/ChudForks/Chudcord/labels/good%20first%20issue) and
+  [help wanted](https://github.com/ChudForks/Chudcord/labels/help%20wanted) are a good start.
 - **Port a Vencord plugin** to [Rencord](#rencord-plugins).
 
 For anything big, such as a new feature, a new dependency or a change across many files, open an
@@ -37,7 +37,7 @@ cargo clippy --workspace   # lints
 Use demo mode for UI work: it needs no account and comes with servers, channels, messages and
 embeds to try things on. Debug builds also turn on the developer switches (`CHUDCORD_DEV_*`, `CHUDCORD_DUMP_*`).
 
-Build failing? The README lists the [usual causes and their fixes](README.md#build-problems).
+Build failing? The manual lists the [usual causes and their fixes](docs/manual.md#build-problems).
 
 Every pull request that changes Chudcord's code is built and tested on Windows, Linux and macOS by GitHub Actions
 ([windows.yml](.github/workflows/windows.yml), [linux.yml](.github/workflows/linux.yml),
@@ -59,7 +59,7 @@ Don't copy Discord's code; reimplement what it does.
 
 **3. Private.** No telemetry, analytics or crash uploads. The token goes to discord.com only, and
 never into logs, the cache or error messages. If a change contacts a new host, say why in the pull
-request and add it to "Everything Chudcord connects to" in the README.
+request and add it to "Everything Chudcord connects to" in the [manual](docs/manual.md).
 
 **4. Blends in with the web client.** Discord flags clients that stand out, so requests should
 match what the web client sends: the same endpoints, headers, payloads and pacing (see
@@ -84,7 +84,7 @@ code, commented-out blocks, debug output, experiments or personal paths behind. 
 
 ## Rencord plugins
 
-The README's [Writing a plugin](README.md#rencord) shows the plugin API. A plugin lives in
+The manual's [Writing a plugin](docs/manual.md#rencord) shows the plugin API. A plugin lives in
 `crates/rencord/src/plugins/` and is registered in `plugins::builtin()`.
 
 - New plugins start switched off (`default_enabled: false`). Anything that relaxes a safety
@@ -93,9 +93,9 @@ The README's [Writing a plugin](README.md#rencord) shows the plugin API. A plugi
   `vencord_equivalent`.
 - Credit yourself in `authors`, after "Chudcord".
 - Plugins don't send Discord requests the web client wouldn't send, and contact another host
-  only when the user turns them on and the README lists it (like Translate's language downloads).
+  only when the user turns them on and the manual lists it (like Translate's language downloads).
   Opening a page in the user's browser (like ReverseImageSearch does) is fine.
-- Add the plugin to the Rencord table in the README.
+- Add the plugin to the Rencord table in the [manual](docs/manual.md#rencord).
 
 ## Pull requests
 

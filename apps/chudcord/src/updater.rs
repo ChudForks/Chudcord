@@ -14,8 +14,8 @@
 //!
 //! A minute after it starts, and every six hours after that, Chudcord asks
 //! GitHub for its latest release. In between, every five minutes, it reads
-//! rustcord.app's `latest.json` (the newest version numbers, a few bytes that
-//! each release puts there) and asks GitHub at once when that names a version
+//! the latest release's `latest.json` (the newest version numbers, a few bytes
+//! attached to it) and asks GitHub at once when that names a version
 //! it doesn't know, so an update arrives minutes after its release. That file
 //! only says when to look: what is installed, and that it's genuine, still
 //! comes from GitHub and the signature. A newer version's download (the Windows
@@ -65,39 +65,34 @@ use std::time::{Duration, Instant};
 
 use crate::team_message::Mailbox;
 
-/// Whether Chudcord has releases of its own to update from. It doesn't yet: the addresses and
-/// the key below are RustCord's, which Chudcord is made from, and its updates would put RustCord
-/// in Chudcord's place. So nothing here runs, and nothing asks for new versions. To switch
-/// updates on, point the addresses at Chudcord's own repository, put a key of its own in
-/// [`UPDATE_KEY`] (`chudcord-sign keygen`) and in `team_message.rs`, then make this true.
-pub const HAS_RELEASES: bool = false;
 /// The latest published (not draft, not pre-release) release.
-const LATEST: &str = "https://api.github.com/repos/VRonGitHub/RustCord/releases/latest";
+const LATEST: &str = "https://api.github.com/repos/ChudForks/Chudcord/releases/latest";
 /// The newest published releases, betas included (for "Get beta updates").
-const RECENT: &str = "https://api.github.com/repos/VRonGitHub/RustCord/releases?per_page=20";
+const RECENT: &str = "https://api.github.com/repos/ChudForks/Chudcord/releases?per_page=20";
 /// The public page that redirects to the latest release's tag: read when the
 /// API's allowance (60 an hour per address without a login) is used up (#275),
 /// and opened by the green button of a copy that doesn't update itself.
-pub const LATEST_PAGE: &str = "https://github.com/VRonGitHub/RustCord/releases/latest";
+pub const LATEST_PAGE: &str = "https://github.com/ChudForks/Chudcord/releases/latest";
 /// Where downloads come from (nothing else is installed).
-const DOWNLOADS: &str = "https://github.com/VRonGitHub/RustCord/releases/download/";
-pub const RELEASES_PAGE: &str = "https://github.com/VRonGitHub/RustCord/releases";
-/// The GitHub page of RustCord, which Chudcord is made from (Settings → About → GitHub).
-pub const REPO_PAGE: &str = "https://github.com/VRonGitHub/RustCord";
-/// The public half of the update key (RustCord's, see [`HAS_RELEASES`]). A download is installed only
+const DOWNLOADS: &str = "https://github.com/ChudForks/Chudcord/releases/download/";
+pub const RELEASES_PAGE: &str = "https://github.com/ChudForks/Chudcord/releases";
+/// Chudcord's GitHub page (Settings → About → GitHub).
+pub const REPO_PAGE: &str = "https://github.com/ChudForks/Chudcord";
+/// The public half of Chudcord's update key. A download is installed only
 /// with a `.sig` made with its secret half (`chudcord-sign` in apps/setup, run
 /// on the maintainer's PC by build-installer.cmd for the Windows installer and
 /// by sign-release-downloads.ps1 for the Linux and macOS downloads): publishing
 /// a release on GitHub, the account's or a stolen login's, isn't enough to put
 /// code on every installed Chudcord.
 const UPDATE_KEY: [u8; 32] = [
-    0xcf, 0x95, 0x49, 0x8b, 0x3f, 0xfe, 0xd4, 0xcd, 0x28, 0xdc, 0x07, 0x77, 0x41, 0x33, 0x30, 0x14,
-    0x65, 0x5a, 0xf6, 0x0b, 0xa2, 0x92, 0x9f, 0x45, 0x5a, 0x8c, 0x26, 0x12, 0x45, 0xe9, 0xf0, 0x5a,
+    0x97, 0xc3, 0x1c, 0xc0, 0x3b, 0xe9, 0x02, 0x00, 0x0d, 0x04, 0x2b, 0xcc, 0x38, 0xa0, 0xc9, 0xec,
+    0xe2, 0x3b, 0xe9, 0x32, 0xf8, 0x31, 0x08, 0x52, 0x0e, 0x18, 0x92, 0x78, 0x6e, 0xdd, 0xb0, 0xc3,
 ];
-/// The newest version numbers, `{"stable":"0.4.57","beta":"0.4.58-beta.1"}`: a
-/// static file on Chudcord's website, written by its build (website/build.mjs)
-/// on every release. A message from the Chudcord team may be beside them.
-const NEWEST: &str = "https://rustcord.app/latest.json";
+/// The newest version numbers, `{"stable":"0.5.0","beta":"0.5.0"}`: a small file attached to
+/// every release (build-installer.cmd writes it), read from the latest one. It is an ordinary
+/// download, which GitHub's API allowance doesn't count. A message from the Chudcord team may be
+/// beside them.
+const NEWEST: &str = "https://github.com/ChudForks/Chudcord/releases/latest/download/latest.json";
 const FIRST_CHECK: Duration = Duration::from_secs(60);
 /// Between two checks on GitHub, and between two looks at [`NEWEST`].
 const EVERY: Duration = Duration::from_secs(6 * 3600);
@@ -178,12 +173,9 @@ pub struct Updater {
 
 impl Updater {
     /// Start checking in the background (see the module's notes). None for
-    /// a development build that wasn't installed, and without releases to
-    /// update from. `announce`: the bar that announces new versions is on.
+    /// a development build that wasn't installed. `announce`: the bar that
+    /// announces new versions is on.
     pub fn start(ctx: &eframe::egui::Context, announce: bool, messages: Mailbox) -> Option<Self> {
-        if !HAS_RELEASES {
-            return None;
-        }
         // Dev aid (`CHUDCORD_DEV_UPDATE_FROM=<version>`): a development build
         // acts as the installed copy at that version, checking right away,
         // so an update can be tried from start to end. On Windows it goes to
@@ -1162,7 +1154,7 @@ mod tests {
 
     #[test]
     fn the_release_page_names_the_latest_release() {
-        let r = release_at("https://github.com/VRonGitHub/RustCord/releases/tag/v0.4.48").unwrap();
+        let r = release_at("https://github.com/ChudForks/Chudcord/releases/tag/v0.4.48").unwrap();
         assert_eq!(r["tag_name"], "v0.4.48");
         let urls: Vec<&str> = r["assets"].as_array().unwrap().iter().filter_map(|a| a["browser_download_url"].as_str()).collect();
         let (setup, archive) = if cfg!(target_arch = "aarch64") {
@@ -1172,13 +1164,13 @@ mod tests {
         };
         for file in [setup, archive] {
             for suffix in ["", ".sha256", ".sig"] {
-                let url = format!("https://github.com/VRonGitHub/RustCord/releases/download/v0.4.48/{file}{suffix}");
+                let url = format!("https://github.com/ChudForks/Chudcord/releases/download/v0.4.48/{file}{suffix}");
                 assert!(urls.contains(&url.as_str()));
             }
         }
-        assert!(urls.contains(&"https://github.com/VRonGitHub/RustCord/releases/download/v0.4.48/Chudcord-0.4.48-macos-universal.dmg"));
+        assert!(urls.contains(&"https://github.com/ChudForks/Chudcord/releases/download/v0.4.48/Chudcord-0.4.48-macos-universal.dmg"));
         // (Not redirected: no tag, no release.)
-        assert!(release_at("https://github.com/VRonGitHub/RustCord/releases/latest").is_none());
+        assert!(release_at("https://github.com/ChudForks/Chudcord/releases/latest").is_none());
         assert!(release_at("https://example.com/releases/tag/v9").is_none());
     }
     use super::{named_version, newer, previous, release_at, signed_by, update_message, work_dir, Status, UPDATE_KEY};
@@ -1355,11 +1347,11 @@ mod tests {
     #[test]
     fn release_pages_open_without_asking_only_when_they_are_chudcords() {
         let page = super::release_page("0.4.50-beta.1");
-        assert_eq!(page, "https://github.com/VRonGitHub/RustCord/releases/tag/v0.4.50-beta.1");
+        assert_eq!(page, "https://github.com/ChudForks/Chudcord/releases/tag/v0.4.50-beta.1");
         assert!(super::is_release_page(&page));
-        assert!(!super::is_release_page("https://github.com/VRonGitHub/RustCord/releases/tag/v"));
-        assert!(!super::is_release_page("https://github.com/VRonGitHub/RustCord/releases/tag/v1/../../../evil"));
-        assert!(!super::is_release_page("https://github.com/VRonGitHub/RustCord/releases/tag/v1.0?x=https://evil"));
+        assert!(!super::is_release_page("https://github.com/ChudForks/Chudcord/releases/tag/v"));
+        assert!(!super::is_release_page("https://github.com/ChudForks/Chudcord/releases/tag/v1/../../../evil"));
+        assert!(!super::is_release_page("https://github.com/ChudForks/Chudcord/releases/tag/v1.0?x=https://evil"));
         assert!(!super::is_release_page("https://github.com/someone/RustCord/releases/tag/v0.4.50"));
     }
 

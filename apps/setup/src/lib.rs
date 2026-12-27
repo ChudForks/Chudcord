@@ -37,11 +37,8 @@ pub const UNINSTALLER: &str = "chudcord-uninstall.exe";
 /// Chudcord's home page (its repository), and what it is in one line (the
 /// repository's description): the website and comment that Installed apps
 /// and uninstaller tools show next to Chudcord.
-pub const WEBSITE: &str = "https://github.com/VRonGitHub/RustCord";
+pub const WEBSITE: &str = "https://github.com/ChudForks/Chudcord";
 pub const DESCRIPTION: &str = "Lightweight native Discord client for Windows, Linux and macOS, written in Rust. No Electron, no browser engine.";
-/// Whether Chudcord has releases of its own to update from: as `HAS_RELEASES`
-/// in apps/chudcord/src/updater.rs says. Without, updates aren't offered.
-pub const HAS_RELEASES: bool = false;
 /// Chudcord's font for the installer's window (Hanken Grotesk, the files the
 /// app builds in from apps/chudcord/fonts/hanken-grotesk), packed next to the
 /// programs: `fonts/<file>` in the archive.

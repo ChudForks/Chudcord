@@ -13,7 +13,7 @@
 
 param([Parameter(Mandatory = $true)][string]$Version)
 $ErrorActionPreference = 'Stop'
-$repo = 'VRonGitHub/RustCord'
+$repo = 'ChudForks/Chudcord'
 $tag = "v$Version"
 $sign = Join-Path $PSScriptRoot 'target\release\chudcord-sign.exe'
 if (-not (Test-Path $sign)) { throw "chudcord-sign isn't built: run build-installer.cmd first." }

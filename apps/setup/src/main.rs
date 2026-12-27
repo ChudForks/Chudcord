@@ -259,14 +259,13 @@ mod setup {
                 note += " · ";
                 note += &trf("{free} free on {drive}", &[("free", &amount(free)), ("drive", &drive)]);
             }
-            let mut page = Page::new(Icon::App, heading, text)
+            Page::new(Icon::App, heading, text)
                 .step(0)
                 .folder(self.dir.display().to_string(), note, BROWSE)
-                .toggle(DESKTOP, tr("Desktop shortcut"), tr("Put Chudcord on your desktop"), self.desktop);
-            if HAS_RELEASES {
-                page = page.toggle(AUTO_UPDATE, tr("Automatic updates"), tr("Get new versions of Chudcord as they come out"), self.auto_update);
-            }
-            page.button(INSTALL, go).button(CANCEL, tr("Cancel"))
+                .toggle(DESKTOP, tr("Desktop shortcut"), tr("Put Chudcord on your desktop"), self.desktop)
+                .toggle(AUTO_UPDATE, tr("Automatic updates"), tr("Get new versions of Chudcord as they come out"), self.auto_update)
+                .button(INSTALL, go)
+                .button(CANCEL, tr("Cancel"))
         }
 
         fn finished(&self) -> Page {

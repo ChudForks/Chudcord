@@ -4898,7 +4898,7 @@ impl Chudcord {
                 ui.spacing_mut().item_spacing.x = 8.0;
                 // (Starring happens on GitHub: this opens Chudcord's page there,
                 // with its Star button. It was the "GitHub" button.)
-                let star = secondary_button(ui, t, "Star on GitHub").on_hover_text(crate::i18n::tr("Opens RustCord's GitHub page, where you can star it."));
+                let star = secondary_button(ui, t, "Star on GitHub").on_hover_text(crate::i18n::tr("Opens Chudcord's GitHub page, where you can star it."));
                 if star.clicked() {
                     ui.ctx().open_url(egui::OpenUrl::new_tab(crate::updater::REPO_PAGE));
                 }
@@ -4925,10 +4925,6 @@ impl Chudcord {
         if let Some(on) = toggle_row(ui, t, "Show what's new after an update", desc, self.prefs.show_whats_new) {
             self.prefs.show_whats_new = on;
             self.save_prefs();
-        }
-        if !crate::updater::HAS_RELEASES {
-            note(ui, t, "Chudcord has no releases of its own yet, so it doesn't look for updates.");
-            return;
         }
         let installed = self.updater.as_ref().is_some_and(|u| u.installs());
         if !installed {
@@ -4976,7 +4972,7 @@ impl Chudcord {
             crate::features::save_prefs(self.config_dir.as_deref(), &self.prefs);
         }
         // (They come with the look for new versions.)
-        let looks = updater.enabled() || self.prefs.announce_updates;
+        let looks = crate::team_message::SENDS && (updater.enabled() || self.prefs.announce_updates);
         let desc = "Now and then the Chudcord team may post a short note in an orange bar at the top, such as news of an outage. Plain text, never a link, and Chudcord shows only what the team signed.";
         if let Some(on) = looks.then(|| toggle_row(ui, t, "Show Chudcord team messages", desc, self.prefs.team_messages)).flatten() {
             self.prefs.team_messages = on;

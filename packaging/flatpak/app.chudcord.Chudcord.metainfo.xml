@@ -25,21 +25,21 @@
   <provides>
     <binary>chudcord</binary>
   </provides>
-  <url type="homepage">https://rustcord.app</url>
-  <url type="bugtracker">https://github.com/VRonGitHub/RustCord/issues</url>
-  <url type="vcs-browser">https://github.com/VRonGitHub/RustCord</url>
+  <url type="homepage">https://github.com/ChudForks/Chudcord</url>
+  <url type="bugtracker">https://github.com/ChudForks/Chudcord/issues</url>
+  <url type="vcs-browser">https://github.com/ChudForks/Chudcord</url>
   <screenshots>
     <screenshot type="default">
       <caption>Chats, servers and channels</caption>
-      <image>https://raw.githubusercontent.com/VRonGitHub/RustCord/main/docs/screenshots/chat.png</image>
+      <image>https://raw.githubusercontent.com/ChudForks/Chudcord/main/docs/screenshots/chat.png</image>
     </screenshot>
     <screenshot>
       <caption>Nitro colour themes</caption>
-      <image>https://raw.githubusercontent.com/VRonGitHub/RustCord/main/docs/screenshots/themes.png</image>
+      <image>https://raw.githubusercontent.com/ChudForks/Chudcord/main/docs/screenshots/themes.png</image>
     </screenshot>
   </screenshots>
   <releases>
-    <release version="0.4.53-beta.2" date="2026-12-22"/>
+    <release version="0.5.0" date="2026-12-27"/>
   </releases>
   <content_rating type="oars-1.1">
     <content_attribute id="social-chat">intense</content_attribute>

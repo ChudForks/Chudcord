@@ -3,7 +3,7 @@
 If you find something in Chudcord that could put someone at risk, please report it
 privately instead of opening a public issue.
 
-**[Report a security problem](https://github.com/VRonGitHub/RustCord/security/advisories/new)**
+**[Report a security problem](https://github.com/ChudForks/Chudcord/security/advisories/new)**
 
 Only you and the maintainer can see the report. Examples of what belongs here:
 
@@ -15,6 +15,6 @@ Only you and the maintainer can see the report. Examples of what belongs here:
   the Rich Presence connection
 
 Please include the Chudcord version, your operating system and the steps to trigger
-it. Ordinary bugs go in the [issues](https://github.com/VRonGitHub/RustCord/issues).
+it. Ordinary bugs go in the [issues](https://github.com/ChudForks/Chudcord/issues).
 
 Fixes go into the newest release only, so please update before reporting.

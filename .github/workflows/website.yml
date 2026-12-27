@@ -37,6 +37,8 @@ concurrency:
 
 jobs:
   deploy:
+    # (RustCord's own site, and its Cloudflare account: never from Chudcord's repository.)
+    if: github.repository == 'VRonGitHub/RustCord'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

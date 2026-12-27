@@ -15,8 +15,8 @@ Could it cost RAM or CPU? Numbers before and after (Settings → Process Viewer)
 - [ ] `cargo test --workspace` passes and `cargo clippy --workspace` adds no warnings
 - [ ] It looks and behaves like Discord's web client, or this pull request says why not
 - [ ] Requests to Discord match what the web client sends; no automation or bulk actions
-- [ ] No telemetry; any new host is explained and listed in the README; the token only goes to discord.com
+- [ ] No telemetry; any new host is explained and listed in the manual; the token only goes to discord.com
 - [ ] No leftover debug code, commented-out code, personal paths or private data
 - [ ] Chudcord's own text calls it "Chudcord", not "we" or "our"
-- [ ] New Rencord plugins are off by default and added to the README's plugin table
-- [ ] I agree that this contribution is released under the project's licence, and may move to GPL-3.0 with Chudcord (see [CONTRIBUTING.md](https://github.com/VRonGitHub/RustCord/blob/main/CONTRIBUTING.md#licence))
+- [ ] New Rencord plugins are off by default and added to the manual's plugin table
+- [ ] I agree that this contribution is released under the project's licence, and may move to GPL-3.0 with Chudcord (see [CONTRIBUTING.md](https://github.com/ChudForks/Chudcord/blob/main/CONTRIBUTING.md#licence))

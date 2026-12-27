@@ -32,26 +32,24 @@ pub struct ReleaseNotes {
 }
 
 pub const NOTES: ReleaseNotes = ReleaseNotes {
-    version: "0.4.61",
+    version: "0.5.0",
     date: (2026, 12, 27),
     sections: &[
         Section {
             kind: Kind::New,
             changes: &[
-                ("Your ideas, built.", "Nearly everything asked for in the community server's event is in, and much more than fits here."),
-                ("A look of your own.", "Colours that move, your own background picture, fonts and app icons: Settings → Appearance."),
-                ("A command palette.", "Ctrl + Shift + P finds any setting, plugin, theme or action by its name."),
-                ("19 more plugins.", "Among them VolumeBooster, VoiceEffects, MessageFilter, ImageZoom and VcNarrator."),
-                ("More for pictures.", "Edit one before you send it, copy the text in it, or browse everything a chat has shared."),
+                ("This is Chudcord.", "RustCord under a name of its own, with its own logo, settings and updates."),
+                ("Server profiles.", "Pictures, banners, decorations and nicknames show as people set them for each server."),
+                ("Names that move.", "Neon, toon, pop, prism and gummy display names play as they do on Discord."),
             ],
         },
         Section {
             kind: Kind::Improved,
-            changes: &[("Search, like on Discord.", "Each server and DM remembers its own search, and Enter searches right away.")],
+            changes: &[("A calmer Home button.", "In dark themes its tile is dark grey instead of white.")],
         },
         Section {
             kind: Kind::Fixed,
-            changes: &[("Sound that went missing.", "Calls and videos find your speakers again after you unplug or switch them.")],
+            changes: &[("Colours of prism and gummy names.", "They fall on the letters as they do on Discord.")],
         },
     ],
 };

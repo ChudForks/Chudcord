@@ -24,6 +24,8 @@ pub mod send;
 /// The public half of Chudcord's message key (`chudcord-sign keygen message` in apps/setup).
 /// It isn't the update key: whoever had the secret half could sign messages, never an update.
 /// The website checks with the same one before it publishes (website/lib/team-message.js).
+///
+/// (It is still RustCord's, which Chudcord is made from: see [`SENDS`].)
 const KEY: [u8; 32] = [
     0x0b, 0xc7, 0xc9, 0xf6, 0x4a, 0x5a, 0x60, 0x88, 0x7c, 0xfe, 0x7c, 0x71, 0x46, 0x7a, 0x90, 0x62,
     0x19, 0xb9, 0xe9, 0x23, 0x25, 0xe6, 0x07, 0x8a, 0xa2, 0x92, 0x6c, 0xac, 0x5a, 0xe9, 0xb2, 0xb9,
@@ -37,6 +39,10 @@ pub const LONGEST: u64 = 7 * 24 * 3600;
 /// hide messages where the clock is slow; without a limit, one dated far ahead would keep
 /// every later one out.)
 const AHEAD: u64 = 24 * 3600;
+
+/// Whether Chudcord has messages to show: not while it has neither a key of its own in [`KEY`]
+/// nor a place to publish them (`send.rs` uses RustCord's website). Settings doesn't offer them then.
+pub const SENDS: bool = false;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct TeamMessage {
