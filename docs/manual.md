@@ -575,6 +575,11 @@ Still stuck? [Report it](https://github.com/ChudForks/Chudcord/issues/new?templa
 - Names in role colours (gradient and holographic ones too), role icons, server tags, avatar
   decorations, nameplates
 - Statuses, custom statuses and activities; set your own from the account menu
+- "In voice" on a profile: the call someone is in, who is there and Join Voice, when you can see the
+  channel; a private profile says that it is one
+- Activity above a server's members: what they played, listened to and watched lately (Settings →
+  Appearance → Layout turns it off, and then it isn't asked for either)
+- The artist or title under a name instead of the music app's own, when the app asks for that
 - Rich Presence: games that support Discord's RPC show up as your activity
 - Spotify: see what friends are playing, a Spotify controller and Listen Along
 - SoundCloud: the song a SoundCloud tab plays shows as your activity, with its cover and a

@@ -68,6 +68,8 @@ pub use profile::ReplySource;
 pub use profile::ProfileMore;
 pub mod profile_editor;
 pub use settings::mic_meter;
+mod profile_voice;
+pub mod recent_activity;
 mod profile_effect;
 mod profile_frame;
 pub(crate) mod profile_theme;
@@ -3024,8 +3026,8 @@ impl SubLine {
             let non_empty = |s: &Option<String>| s.clone().filter(|s| !s.is_empty());
             let text = match a.kind {
                 2 if a.name == "Spotify" => non_empty(&a.state).map(|s| s.replace("; ", ", ")).unwrap_or_else(|| a.name.clone()),
-                1 => non_empty(&a.details).unwrap_or_else(|| a.name.clone()),
-                _ => a.name.clone(),
+                // (Its name, or the artist or title when the app asks for that.)
+                _ => a.status_text().to_string(),
             };
             (Self::activity_icon(a), text)
         });

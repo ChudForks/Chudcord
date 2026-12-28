@@ -169,6 +169,9 @@ pub struct Activity {
     /// The session it comes from (an invite to it names it).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub session_id: Option<String>,
+    /// Which of its texts stands for it under a name (see [`Activity::status_text`]).
+    #[serde(deserialize_with = "lenient_u64", skip_serializing_if = "Option::is_none")]
+    pub status_display_type: Option<u64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
@@ -298,6 +301,20 @@ impl Activity {
             return None;
         }
         Some(format!("https://cdn.discordapp.com/app-assets/{}/{key}.png?size=160", self.application_id?))
+    }
+
+    /// What stands for it under a name, as Discord picks it: the text the app
+    /// asks for (0 its name, 1 `state`, a song's artist, 2 `details`, a song's
+    /// title) when it has that one, else its name, or a stream's title.
+    pub fn status_text(&self) -> &str {
+        let said = |s: &Option<String>| s.is_some() && s.as_deref() != Some("");
+        match self.status_display_type {
+            Some(0) if !self.name.is_empty() => &self.name,
+            Some(1) if said(&self.state) => self.state.as_deref().unwrap_or_default(),
+            Some(2) if said(&self.details) => self.details.as_deref().unwrap_or_default(),
+            _ if self.kind == 1 && said(&self.details) => self.details.as_deref().unwrap_or_default(),
+            _ => &self.name,
+        }
     }
 
     pub fn large_image_url(&self) -> Option<String> {
@@ -721,6 +738,10 @@ pub struct UserProfile {
     pub connected_accounts: Vec<ConnectedAccount>,
     /// Profile widgets (favourite / current / played games: "Game Collection").
     pub widgets: Vec<ProfileWidget>,
+    /// They don't share their full profile with you: Discord leaves out the
+    /// bio, pronouns, badges, connections and Nitro dates.
+    #[serde(deserialize_with = "null_default")]
+    pub private: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]

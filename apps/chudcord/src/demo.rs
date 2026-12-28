@@ -138,7 +138,7 @@ fn profile(user_id: u64, guild: Option<u64>) -> Value {
     let (bio, pronouns, accent) = match user_id {
         ME => ("Trying out **Chudcord** 🦀", "they/them", 0x5865F2),
         FERRIS => ("Rust's unofficial mascot. I like `cargo`, crabs and *memory safety*.", "it/its", 0xE8590C),
-        CLIPPY => ("It looks like you're reading my bio. Would you like help with that? 📎", "he/him", 0xFEE75C),
+        CLIPPY => ("It looks like you're reading my **bio**. Would you like [help](https://www.rust-lang.org) with that? 📎", "he/him", 0xFEE75C),
         CORRO => ("unsafe { be_spiky() }", "they/them", 0xEB459E),
         BOT => ("I answer `ping`.", "", 0x57F287),
         _ => ("", "", 0x5865F2),
@@ -147,7 +147,10 @@ fn profile(user_id: u64, guild: Option<u64>) -> Value {
     json!({
         "user": user(user_id),
         "user_profile": {
-            "bio": bio, "pronouns": pronouns, "accent_color": accent,
+            // (Corro's profile is private: Discord leaves these out.)
+            "bio": if user_id == CORRO { "" } else { bio }, "pronouns": if user_id == CORRO { "" } else { pronouns }, "accent_color": accent,
+            // Clippy's is a light one.
+            "theme_colors": (user_id == CLIPPY).then_some([0xFFFFFF, 0xF3E8C8]),
             // You wear an effect and a frame from Discord's shop.
             "profile_effect": (user_id == ME).then(|| json!({ "id": EFFECT, "sku_id": EFFECT })),
             "collectibles": (user_id == ME).then(|| json!([{ "sku_id": EFFECT, "type": 1 }, { "sku_id": FRAME, "type": 3 }])),
@@ -155,8 +158,36 @@ fn profile(user_id: u64, guild: Option<u64>) -> Value {
         "guild_member": guild.map(|_| json!({ "roles": roles, "joined_at": iso(crate::app::now_ms() - 400 * 86_400_000) })),
         "badges": if user_id == CLIPPY { more_badges_than_fit() } else { json!([]) },
         "mutual_guilds": [{ "id": G_RUST.to_string() }, { "id": G_VEN.to_string() }],
+        "private": user_id == CORRO,
         // A Nitro subscriber since September 2025 (Nitro Platinum).
         "premium_since": (user_id == ME && demo_nitro().as_deref() == Some("2")).then_some("2025-09-03T18:00:00+00:00"),
+    })
+}
+
+/// What the demo's people did lately (the member list's "Activity").
+fn recent_activity() -> Value {
+    let now = crate::app::now_ms();
+    let entry = |rank: u32, author: u64, hours: u64, kind: u32, extra: Value, traits: Value| {
+        let id = Id::from_timestamp_ms(now - hours * 3_600_000);
+        json!({ "rank": rank, "content": { "id": id.to_string(), "author_id": author.to_string(), "content_type": kind, "extra": extra, "traits": traits } })
+    };
+    let game = |name: &str| json!({ "type": "played_game_extra", "game_name": name, "application_id": "1400000000000000001" });
+    json!({
+        "entries": [
+            // (Old and at the top: taken as seen, and left out.)
+            entry(0, CORRO, 14 * 24, 1, game("Seen Long Ago"), json!([])),
+            entry(1, FERRIS, 0, 1, game("Crab Rave Racing"), json!([{ "type": 3, "is_live": true }, { "type": 9, "trending": 1 }])),
+            entry(2, FERRIS, 26, 1, game("A Game With a Very Long Name Indeed"), json!([{ "type": 8, "streak_count_days": 16 }])),
+
+            entry(3, CORRO, 21 * 24, 1, game("Old Crabs"), json!([{ "type": 1, "first_time": true }])),
+            entry(4, CLIPPY, 9 * 24, 3, game("Minesweeper"), json!([{ "type": 2, "duration_seconds": 43_000 }])),
+            entry(4, CLIPPY, 20, 6, json!({ "type": "top_artist_extra", "artist": { "name": "Rick Astley" }, "media": { "image_url": "https://i.scdn.co/image/ab67616d0000b2735755e164993798e0c9ef7d7a" } }), json!([{ "type": 12, "count": 7 }])),
+            entry(4, CORRO, 30, 8, json!({ "type": "launched_activity_extra", "activity_name": "Wordle", "application_id": "1400000000000000001" }), json!([{ "type": 1, "first_time": true }, { "type": 9, "trending": 1 }])),
+            // (Not shown: a song that's over, and someone you blocked.)
+            entry(5, CORRO, 2, 5, json!({ "type": "listened_session_extra", "entries": [{ "media": { "title": "Crab Rave", "artists": [{ "name": "Noisestorm" }] } }] }), json!([])),
+            entry(6, BLOCKED, 1, 1, game("Spam Simulator"), json!([])),
+        ],
+        "refresh_token": "demo", "wait_ms_until_next_fetch": 900_000,
     })
 }
 
@@ -931,7 +962,8 @@ fn member_list(guild: u64) -> Value {
         group(role(2), 1),
         member(CORRO, "dnd", json!([corro_game()])),
         group(role(3), 1),
-        member(BOT, "online", json!([{ "type": 0, "name": "with crabs" }])),
+        // (A music app that asks for the artist's name in place of its own.)
+        member(BOT, "online", json!([{ "type": 2, "name": "YouTube Music", "details": "Crab Rave", "state": "Noisestorm", "status_display_type": 1, "assets": { "large_text": "Monstercat Instinct Vol. 1" }, "timestamps": { "start": crate::app::now_ms() - 60_000, "end": crate::app::now_ms() + 100_000 } }])),
         group("online".into(), 1),
         member(ME, "online", json!([{ "type": 4, "name": "Custom Status", "state": "rewriting it in Rust", "emoji": { "name": "🦀" } }])),
     ]);
@@ -2073,6 +2105,7 @@ pub async fn run(mut rx: UnboundedReceiver<Command>, em: Emitter) {
                 em.emit(Event::Api { tag, result: Ok(json!([{ "id": G_APPLIED.to_string(), "name": "Crab Club (invite only)", "icon": null, "splash": null, "features": ["MEMBER_VERIFICATION_MANUAL_APPROVAL"] }])) });
             }
             Command::Api { tag, path, .. } if path.starts_with("/users/@me/scheduled-messages/") => em.emit(Event::Api { tag, result: Ok(json!({})) }),
+            Command::Api { tag, path, .. } if path.starts_with("/content-inventory/users/@me?") => em.emit(Event::Api { tag, result: Ok(recent_activity()) }),
             // The sticker popout's lookups (#stickers).
             Command::Api { tag, path, .. } if path.starts_with("/stickers/") || path.starts_with("/sticker-packs?") => {
                 em.emit(Event::Api { tag, result: sticker_api(&path) });

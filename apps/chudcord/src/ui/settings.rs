@@ -260,7 +260,7 @@ fn active_id() -> egui::Id {
     egui::Id::new("settings_section_active")
 }
 
-fn jump_id() -> egui::Id {
+pub(super) fn jump_id() -> egui::Id {
     egui::Id::new("settings_jump")
 }
 
@@ -742,6 +742,7 @@ const SINGLE: &[(SettingsTab, usize, &[&str])] = &[
     (SettingsTab::Appearance, 0, &["Background Picture", "Share Your Look", "Zoom Level", "Emoji Style", "Window Transparency"]),
     (SettingsTab::Appearance, 3, &["Show spoiler content", "Show user avatars", "Show Favourites server"]),
     (SettingsTab::Appearance, 4, &["Spellcheck", "Show send message button"]),
+    (SettingsTab::Appearance, 8, &["Show Activity in the member list"]),
     (SettingsTab::Accessibility, 0, &["Text size in chat", "Always underline links", "Display Name Styles"]),
     (SettingsTab::Accessibility, 1, &["Chat Message Display", "Space Between Message Groups", "Rounded Corners"]),
     (SettingsTab::Accessibility, 2, &["Saturation", "Enable High Contrast Mode", "Role Colours"]),
@@ -3048,6 +3049,9 @@ impl Chudcord {
                 self.save_prefs();
             }
             ui.add_space(8.0);
+        }
+        if let Some(v) = toggle_row(ui, t, "Show Activity in the member list", "What people in a server played, listened to and watched lately, above its members. Off: Chudcord doesn't ask Discord for it.", self.prefs.recent_activity) {
+            self.set_recent_activity(v);
         }
     }
 

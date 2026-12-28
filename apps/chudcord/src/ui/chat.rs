@@ -6326,10 +6326,12 @@ impl Chudcord {
 
     /// A profile bio as Discord sets it: 14 px text on 18 px lines, with its
     /// emoji at 1.375 em (19.25 px; a line holding one grows to fit it).
-    pub(crate) fn render_bio(&self, ui: &mut Ui, m: &Message, text: &str, color: Color32, actions: &mut Vec<UiAction>) {
+    /// `themed`: on a profile theme, whose colour the bold text and headings
+    /// take too (the app's own could be white on a light card).
+    pub(crate) fn render_bio(&self, ui: &mut Ui, m: &Message, text: &str, color: Color32, themed: bool, actions: &mut Vec<UiAction>) {
         ui.scope(|ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
-            self.render_blocks(ui, m, text, 14.0, Some(18.0), Some(19.25), color, false, actions);
+            self.render_blocks(ui, m, text, 14.0, Some(18.0), Some(19.25), color, themed, actions);
         });
     }
 
@@ -6616,6 +6618,9 @@ impl Chudcord {
         actions: &mut Vec<UiAction>,
     ) {
         let t = &self.theme;
+        // (Black see-through text: a bio on a light profile.)
+        let on_light = forced && color.a() < 255 && (color.r(), color.g(), color.b()) == (0, 0, 0);
+        let link_color = if on_light { super::profile::light_link() } else { t.text_link };
         let row = ui.horizontal_wrapped(|ui| {
             // Lines 22 px apart at Discord's 16 px (its 1.375 line height).
             ui.spacing_mut().item_spacing = vec2(0.0, if lh.is_some() { 0.0 } else if size >= text_px() { 3.0 } else { 2.0 });
@@ -6736,7 +6741,7 @@ impl Chudcord {
                         }
                     }
                     Inline::Link { text, url, style } => {
-                        let mut rt = RichText::new(text).family(crate::style::markup_family(style.bold, style.italic)).size(size).color(t.text_link).line_height(lh);
+                        let mut rt = RichText::new(text).family(crate::style::markup_family(style.bold, style.italic)).size(size).color(link_color).line_height(lh);
                         if style.underline || super::UNDERLINE_LINKS.load(std::sync::atomic::Ordering::Relaxed) {
                             rt = rt.underline();
                         }
@@ -6766,7 +6771,7 @@ impl Chudcord {
                             }
                         }
                         None => {
-                            let r = super::selection::link(ui, RichText::new(url).size(size).color(t.text_link).line_height(lh), id, m.id.0, line).on_hover_text(url);
+                            let r = super::selection::link(ui, RichText::new(url).size(size).color(link_color).line_height(lh), id, m.id.0, line).on_hover_text(url);
                             super::note_link(ui, &r, url);
                             if super::leaving::link_clicked(&r, url) {
                                 super::leaving::open_message_link(ui.ctx(), url, Some(m.id).filter(|id| id.0 != 0));

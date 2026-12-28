@@ -759,6 +759,8 @@ pub struct Chudcord {
     pub add_friend_input: String,
     /// Add Friend's "Personalize your request" note (up to 120 characters).
     pub add_friend_note: String,
+    /// The member list's "Activity" (`ui::recent_activity`).
+    pub recent: crate::ui::recent_activity::RecentActivity,
     /// Games (applications) for Game Collection, and which are being fetched.
     pub apps: HashMap<Id, discord::model::AppInfo>,
     pub apps_wanted: std::cell::RefCell<HashSet<Id>>,
@@ -1340,6 +1342,7 @@ impl Chudcord {
             voice_messages: Default::default(),
             allowed_link: None,
             follow: None,
+            recent: Default::default(),
             apps: HashMap::new(),
             apps_wanted: Default::default(),
             profiles_wanted: Default::default(),
@@ -2055,6 +2058,7 @@ impl Chudcord {
         self.api_refreshing.clear();
         // (What it waits for was asked of the session that ended.)
         self.moderation = Default::default();
+        self.recent = Default::default();
         self.apps.clear();
         self.apps_requested.clear();
         self.member_windows.clear();
@@ -2649,6 +2653,12 @@ impl Chudcord {
                         self.api(&format!("reaction-remove:{path}"), reqwest::Method::DELETE, path, None);
                     }
                     Err(e) => self.toast(e, true),
+                }
+            }
+            Event::Api { tag, result } if tag == crate::ui::recent_activity::TAG => {
+                // (Asked before the account was switched: not this one's.)
+                if self.api_pending.remove(&tag) {
+                    self.recent_activity_loaded(result);
                 }
             }
             // Discord answers a scan over the gateway (MESSAGE_UPDATE).
@@ -3381,6 +3391,7 @@ impl Chudcord {
                 }
             }
             "GIFT_CODE_UPDATE" => self.gifts.updated(&d),
+            "CONTENT_INVENTORY_INBOX_STALE" => self.recent_activity_stale(&d),
             // Saved (or removed) here, in another app or on another device.
             "SAVED_MESSAGE_CREATE" => {
                 if let Some(s) = crate::saved::SavedMessage::parse(&d) {

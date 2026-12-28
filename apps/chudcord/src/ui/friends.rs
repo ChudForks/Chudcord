@@ -276,10 +276,12 @@ impl Chudcord {
             let acts: Vec<&Activity> = p.activities.iter().filter(|a| a.kind != 4).collect();
             if let Some(a) = acts.first() {
                 // Spotify & co. show the artist ("state"), games their name.
+                // (Unless the app says which of its texts to show.)
                 let (glyph, text) = match a.kind {
+                    2 if a.name != "Spotify" && a.status_display_type.is_some() => (icon::HEADPHONES, a.status_text().to_string()),
                     2 => (icon::HEADPHONES, artists(a)),
-                    1 => (icon::PLAY, a.details.clone().unwrap_or_else(|| a.name.clone())),
-                    _ => (icon::GAME, a.name.clone()),
+                    1 => (icon::PLAY, a.status_text().to_string()),
+                    _ => (icon::GAME, a.status_text().to_string()),
                 };
                 return RowSub::Game(glyph, text, acts.len() - 1);
             }

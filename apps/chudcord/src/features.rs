@@ -774,6 +774,8 @@ pub struct LocalPrefs {
     pub show_dm_profile: bool,
     /// Which side of the chat the member list is on (see `ui::layout`).
     pub member_list_side: crate::ui::layout::Side,
+    /// "Activity" above a server's members (see `ui::recent_activity`).
+    pub recent_activity: bool,
     /// Tell the Chudcord registry you use Chudcord (the Chudcord badge on
     /// your profile, as other Chudcord users see it).
     pub share_chudcord: bool,
@@ -1078,6 +1080,7 @@ impl Default for LocalPrefs {
             show_group_members: true,
             show_dm_profile: true,
             member_list_side: Default::default(),
+            recent_activity: true,
             // Off until switched on: it contacts Chudcord's own server.
             share_chudcord: false,
             badge_offered: false,

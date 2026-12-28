@@ -1494,7 +1494,7 @@ impl Chudcord {
     /// Why Discord wouldn't let you into a voice channel. It doesn't answer
     /// such a join at all: Chudcord kept asking, and each try looked like
     /// being thrown out of the call.
-    fn join_refused(&self, channel: Id) -> Option<&'static str> {
+    pub(crate) fn join_refused(&self, channel: Id) -> Option<&'static str> {
         let ch = self.store.channels.get(&channel)?;
         if ch.guild_id.is_some_and(|g| self.held_by_timeout(g).is_some()) {
             return Some(crate::i18n::tr("You can not chat, reply, react, or join voice channels during timeout."));

@@ -26,6 +26,16 @@ const PROFILE_MENU: &str = "user profile overflow menu";
 /// Banner height of the small cards and of the full profile.
 const BANNER_H: f32 = 105.0;
 const FULL_BANNER_H: f32 = 140.0;
+/// The third line of a song or a film: its album, which players send as the
+/// picture's text. Nothing when that only repeats the title or the artist
+/// (or is one of the invisible characters some players send for "none").
+fn album_line(a: &discord::model::Activity) -> Option<&str> {
+    let text = a.assets.as_ref()?.large_text.as_deref()?.trim();
+    let said = |s: &Option<String>| s.as_deref().is_some_and(|s| s.trim() == text);
+    let blank = text.chars().all(|c| c.is_whitespace() || matches!(c, '\u{200b}'..='\u{200f}' | '\u{2060}' | '\u{3164}' | '\u{feff}'));
+    (matches!(a.kind, 2 | 3) && !blank && !said(&a.details) && !said(&a.state) && text != a.name).then_some(text)
+}
+
 /// Tells the effect on Settings → Profiles' card from the other cards' (`CardKind`).
 const EDITOR_EFFECT_SLOT: u8 = 4;
 
@@ -117,6 +127,11 @@ pub const TAB_FIRST: u8 = u8::MAX;
 fn plain_theme(dark: bool) -> &'static crate::style::Theme {
     static THEMES: std::sync::OnceLock<[crate::style::Theme; 2]> = std::sync::OnceLock::new();
     &THEMES.get_or_init(|| [crate::style::Theme::preset("dark"), crate::style::Theme::preset("light")])[usize::from(!dark)]
+}
+
+/// Links on a light card, whatever theme the app has.
+pub(super) fn light_link() -> Color32 {
+    plain_theme(false).text_link
 }
 
 /// Discord's --background-surface-highest, one step above the theme's
@@ -216,7 +231,7 @@ fn paint_backdrop(ui: &Ui, rect: Rect, r: f32, banner: &str, alpha: f32) {
 
 /// A round arrow (Discord's "Returning after …" icon), drawn: the icon font
 /// has none.
-fn paint_return_icon(painter: &egui::Painter, rect: Rect, color: Color32) {
+pub(super) fn paint_return_icon(painter: &egui::Painter, rect: Rect, color: Color32) {
     let (c, r) = (rect.center(), rect.width() * 0.36);
     let stroke = Stroke::new(1.3_f32, color);
     let at = |deg: f32| c + r * vec2(deg.to_radians().cos(), deg.to_radians().sin());
@@ -338,8 +353,9 @@ struct MoreBadge {
 /// The badge chip's "+N": Discord's 20 px slot with the count centred in it.
 /// Pointed at, it lists the badges it stands for. Clicked, the list stays,
 /// each badge with what it says; on your own profile the click is for the
-/// "Your badges" window instead, and the answer is true.
-fn more_badges(ui: &mut Ui, t: &crate::style::Theme, user: Id, is_me: bool, hidden: &[MoreBadge]) -> bool {
+/// "Your badges" window instead, and the answer is true. `t` colours the
+/// card's "+N", `list` what opens over it (in the app's own theme).
+fn more_badges(ui: &mut Ui, t: &crate::style::Theme, list: &crate::style::Theme, user: Id, is_me: bool, hidden: &[MoreBadge]) -> bool {
     let galley = ui.painter().layout_no_wrap(format!("+{}", hidden.len()), FontId::proportional(14.0), t.header_primary);
     let (r, resp) = ui.allocate_exact_size(vec2((galley.size().x + 4.0).max(20.0), 20.0), Sense::click());
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -357,7 +373,7 @@ fn more_badges(ui: &mut Ui, t: &crate::style::Theme, user: Id, is_me: bool, hidd
             if let Some(i) = &b.icon {
                 super::paint_contained(ui, slot, egui::Image::new(i.as_str()));
             }
-            let name = RichText::new(&b.name).font(crate::style::medium(14.0)).color(t.header_primary);
+            let name = RichText::new(&b.name).font(crate::style::medium(14.0)).color(list.header_primary);
             if !about || b.about.is_empty() {
                 ui.label(name);
                 return;
@@ -366,7 +382,7 @@ fn more_badges(ui: &mut Ui, t: &crate::style::Theme, user: Id, is_me: bool, hidd
                 ui.spacing_mut().item_spacing.y = 1.0;
                 ui.label(name);
                 ui.set_max_width(220.0);
-                ui.label(RichText::new(&b.about).font(FontId::proportional(12.0)).color(t.text_muted));
+                ui.label(RichText::new(&b.about).font(FontId::proportional(12.0)).color(list.text_muted));
             });
         });
     };
@@ -413,6 +429,8 @@ struct CardOut {
     board: bool,
     /// "Listen Along" clicked on someone's Spotify.
     listen_along: bool,
+    /// Clicked on the "In voice" card.
+    voice: Option<super::profile_voice::VoicePick>,
     /// Your server tag's ▾ clicked (where).
     tag_picker: Option<egui::Pos2>,
     /// The banner's Add Friend (true) / Remove Friend (false).
@@ -670,12 +688,14 @@ fn with_popout_shadow(card: egui::Shape, rect: Rect) -> egui::Shape {
 /// One of the round buttons in a card's banner (32 px, black 56% with a
 /// white-8% edge, like Discord's).
 fn banner_button(ui: &mut Ui, rect: Rect, id: egui::Id, glyph: Option<&str>, tip: &str) -> egui::Response {
-    card_button(ui, rect, id, glyph, tip, true)
+    card_button(ui, rect, id, glyph, tip, true, false)
 }
 
 /// A 32 px icon button: round in a banner, or Discord's square secondary
 /// button (--background-mod-subtle, 8 px corners) in the full profile.
-fn card_button(ui: &mut Ui, rect: Rect, id: egui::Id, glyph: Option<&str>, tip: &str, round: bool) -> egui::Response {
+/// Its icon is white, or black in the full profile on a `light` card.
+fn card_button(ui: &mut Ui, rect: Rect, id: egui::Id, glyph: Option<&str>, tip: &str, round: bool, light: bool) -> egui::Response {
+    let ink = if light && !round { crate::style::rgba(0, 0, 0, 224) } else { Color32::WHITE };
     let resp = ui.interact(rect, id, Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
     if round {
         ui.painter().circle(rect.center(), 16.0, Color32::from_black_alpha(143), Stroke::new(1.0_f32, crate::style::rgba(255, 255, 255, 20)));
@@ -685,10 +705,11 @@ fn card_button(ui: &mut Ui, rect: Rect, id: egui::Id, glyph: Option<&str>, tip: 
     }
     match glyph {
         Some(g) => {
-            ui.painter().text(rect.center(), Align2::CENTER_CENTER, g, icon_font(16.0), Color32::WHITE);
+            ui.painter().text(rect.center(), Align2::CENTER_CENTER, g, icon_font(16.0), ink);
         }
         None => {
             egui::Image::new(egui::ImageSource::Bytes { uri: "bytes://user-check.svg".into(), bytes: egui::load::Bytes::Static(USER_CHECK_SVG.as_bytes()) })
+                .tint(ink)
                 .paint_at(ui, Rect::from_center_size(rect.center(), vec2(16.0, 16.0)));
         }
     }
@@ -783,6 +804,15 @@ impl Chudcord {
             t.header_primary = plain.header_primary;
             t.interactive_normal = plain.interactive_normal;
             t.text_link = plain.text_link;
+            // A light card in a dark app (or the other way round): what's
+            // drawn on it in the app's own surfaces, edges and hover colours
+            // would have white on white.
+            if plain.light != self.theme.light {
+                t.interactive_hover = plain.interactive_hover;
+                t.bg_secondary = plain.bg_secondary;
+                t.bg_floating = plain.bg_floating;
+                t.border_subtle = plain.border_subtle;
+            }
             t.light = plain.light;
             // Its text is white (black when light) at Discord's set
             // strengths: 96 % default, 88 % subtle, 76 % muted.
@@ -866,14 +896,14 @@ impl Chudcord {
 
     /// Friend (opens "Remove Friend", asked twice) / Add Friend / request
     /// sent, as a banner circle or the full profile's square button.
-    fn friend_button(&self, ui: &mut Ui, rect: Rect, user: Id, kind: CardKind, out: &mut CardOut) {
+    fn friend_button(&self, ui: &mut Ui, rect: Rect, user: Id, kind: CardKind, light: bool, out: &mut CardOut) {
         let t = &self.theme;
         let round = kind != CardKind::Full;
         // (Per card: the popout and the DM panel can show the same person at once.)
         let fid = egui::Id::new(("profile_friend", user.0, kind as u8));
         match self.store.relationships.get(&user).map(|r| r.kind) {
             Some(1) => {
-                let resp = card_button(ui, rect, fid, None, "Friend", round);
+                let resp = card_button(ui, rect, fid, None, "Friend", round, light);
                 // Discord's menu beside the button, 8 px away: "Remove Friend"
                 // (which asks before it does anything).
                 let menu = fid.with("menu");
@@ -897,11 +927,11 @@ impl Chudcord {
                 }
             }
             Some(4) => {
-                card_button(ui, rect, fid, Some(icon::USER_PLUS), "Friend Request Sent", round);
+                card_button(ui, rect, fid, Some(icon::USER_PLUS), "Friend Request Sent", round, light);
             }
             Some(2) => {}
             _ => {
-                if card_button(ui, rect, fid, Some(icon::USER_PLUS), "Add Friend", round).clicked() {
+                if card_button(ui, rect, fid, Some(icon::USER_PLUS), "Add Friend", round, light).clicked() {
                     out.friend = Some(true);
                 }
             }
@@ -949,8 +979,8 @@ impl Chudcord {
     /// tallest part: the text's line (16 or 18 px), the faces (16) or the
     /// server icons (19, with their ring). Returns the full-profile tab that
     /// was clicked.
-    fn mutuals_row(&self, ui: &mut Ui, users: &[User], guilds: &[Id], friends: usize, servers: usize, bg: Color32) -> Option<u8> {
-        let t = &self.theme;
+    #[allow(clippy::too_many_arguments)]
+    fn mutuals_row(&self, ui: &mut Ui, t: &crate::style::Theme, users: &[User], guilds: &[Id], friends: usize, servers: usize, bg: Color32) -> Option<u8> {
         let mut open = None;
         let size = if friends > 0 && servers > 0 { 12.0 } else { 14.0 };
         let icons: Vec<(Option<String>, String)> = guilds
@@ -1026,7 +1056,7 @@ impl Chudcord {
         let w = ui.available_width();
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(top, vec2(w, 4000.0))).layout(egui::Layout::top_down(egui::Align::Min)));
         child.set_clip_rect(Rect::from_min_size(top, vec2(w, LINES)).intersect(ui.clip_rect()));
-        self.render_bio(&mut child, &fake, bio, t.text_normal, actions);
+        self.render_bio(&mut child, &fake, bio, t.text_normal, t.text_normal.a() < 255, actions);
         let full = child.min_rect().height();
         ui.allocate_exact_size(vec2(w, full.min(LINES)), Sense::hover());
         if full <= LINES + 1.0 {
@@ -1048,8 +1078,8 @@ impl Chudcord {
     /// other timed activities, a progress bar with elapsed / total time (or
     /// "for 12m"). Someone else's Spotify gets "Listen Along"; returns
     /// whether that was clicked.
-    pub(crate) fn activity_card(&self, ui: &mut Ui, a: &discord::model::Activity, owner: Id, compact: bool) -> bool {
-        let t = &self.theme;
+    /// `t`: the colours of the card it's on ([`Self::card_text_theme`]).
+    fn activity_card(&self, ui: &mut Ui, t: &crate::style::Theme, a: &discord::model::Activity, owner: Id, compact: bool) -> bool {
         let mut listen = false;
         // Just a name (a bot's "Watching ETH: $2,236"): one line, no empty art box.
         let bare = a.large_image_url().is_none() && a.details.is_none() && a.state.is_none() && a.timestamps.as_ref().and_then(|ts| ts.start).is_none();
@@ -1151,6 +1181,9 @@ impl Chudcord {
                         // Spotify separates artists with ';'.
                         let s = if spotify { s.replace(';', ",") } else { s.clone() };
                         ui.add(egui::Label::new(RichText::new(s).size(12.5).color(t.text_normal)).truncate());
+                    }
+                    if let Some(album) = album_line(a) {
+                        ui.add(egui::Label::new(RichText::new(album).size(12.5).color(t.text_normal)).truncate());
                     }
                     match span {
                         Some((start, end)) => {
@@ -1342,6 +1375,12 @@ impl Chudcord {
         }
 
         ui.set_width(w);
+        // Someone who doesn't share their profile with you: Discord's bar
+        // above the banner, whose corners are square under it.
+        let private = edit.is_none() && !is_me && profile.is_some_and(|p| p.private);
+        if private {
+            super::profile_voice::private_bar(ui, t, w);
+        }
         // Banner.
         // The full profile (not expandable) is bigger, like Discord's. The
         // small cards' 105 px banner sits inside their padding.
@@ -1351,6 +1390,7 @@ impl Chudcord {
         // Painted strictly inside its slot (a cover-cropped GIF never spills
         // over the card's border).
         let corner = match kind {
+            _ if private => 0.0,
             CardKind::Full => (16.0 - inset).max(0.0),
             CardKind::Panel => 4.0,
             _ => (8.0 - inset).max(0.0),
@@ -1396,7 +1436,7 @@ impl Chudcord {
             // (Apps can't be friends: theirs has "More" alone.)
             if !is_me && !user.bot {
                 let friend = Rect::from_min_size(pos2(more.left() - 40.0, top), vec2(32.0, 32.0));
-                self.friend_button(ui, friend, user.id, kind, &mut out);
+                self.friend_button(ui, friend, user.id, kind, t.light, &mut out);
             }
             // (Discord's menu opens beside the button, 8 px away.)
             if banner_button(ui, more, egui::Id::new(("profile_more", user.id.0, kind as u8)), Some(icon::MORE), "More").clicked() {
@@ -1595,7 +1635,7 @@ impl Chudcord {
             let drawn = match edit.as_deref_mut() {
                 Some(e) if typing => {
                     let hint = if guild.is_some() { user.display_name() } else { &user.username };
-                    ui.put(name_rect, TextEdit::singleline(&mut e.draft.name).id(name_id).font(name_font).hint_text(hint).char_limit(32).margin(Margin::ZERO)).rect
+                    ui.put(name_rect, TextEdit::singleline(&mut e.draft.name).id(name_id).font(name_font).text_color(t.header_primary).hint_text(hint).char_limit(32).margin(Margin::ZERO)).rect
                 }
                 _ => {
                     // (With room around it for the effects' glow, outline and bounce.)
@@ -1820,7 +1860,7 @@ impl Chudcord {
                             if let Some(m) = &chudcord {
                                 let r = ui.add(egui::Image::new(super::badges::chudcord_icon()).fit_to_exact_size(vec2(20.0, 20.0)).sense(Sense::hover()));
                                 if r.hovered() {
-                                    super::badges::chudcord_tooltip_above(ui, r.rect, t, m);
+                                    super::badges::chudcord_tooltip_above(ui, r.rect, &self.theme, m);
                                 }
                             }
                         };
@@ -1838,7 +1878,7 @@ impl Chudcord {
                                         let Some(icon) = b.small_icon() else { continue };
                                         let r = ui.add(egui::Image::new(icon).fit_to_exact_size(vec2(20.0, 20.0)).sense(Sense::click()));
                                         if r.hovered() {
-                                            super::badges::tooltip_above(ui, r.rect, t, b);
+                                            super::badges::tooltip_above(ui, r.rect, &self.theme, b);
                                         }
                                         let r = r.on_hover_cursor(egui::CursorIcon::PointingHand);
                                         if r.clicked() && is_me {
@@ -1853,7 +1893,7 @@ impl Chudcord {
                                             .iter()
                                             .map(|b| MoreBadge { icon: b.small_icon(), name: b.title(), about: if b.info_label.is_empty() { b.description.clone() } else { b.info_label.clone() } })
                                             .collect();
-                                        if more_badges(ui, t, user.id, is_me, &hidden) {
+                                        if more_badges(ui, t, &self.theme, user.id, is_me, &hidden) {
                                             out.badges = Some((badges.clone(), 0));
                                         }
                                     }
@@ -1861,7 +1901,7 @@ impl Chudcord {
                                 }
                                 for (i, b) in badges.iter().take(SHOWN).enumerate() {
                                     let r = ui.add(egui::Image::new(b.icon_url()).fit_to_exact_size(vec2(20.0, 20.0)).sense(Sense::click()));
-                                    let r = r.on_hover_ui(|ui| badge_tooltip(ui, t, b)).on_hover_cursor(egui::CursorIcon::PointingHand);
+                                    let r = r.on_hover_ui(|ui| badge_tooltip(ui, &self.theme, b)).on_hover_cursor(egui::CursorIcon::PointingHand);
                                     if r.clicked() {
                                         // Yours open Discord's "Your badges" window; others' open their link.
                                         if is_me {
@@ -1875,7 +1915,7 @@ impl Chudcord {
                                 if badges.len() > SHOWN {
                                     // Discord: "+N" lists the rest, each with its icon; yours opens the badge window.
                                     let hidden: Vec<MoreBadge> = badges[SHOWN..].iter().map(|b| MoreBadge { icon: Some(b.icon_url()), name: badge_text(b).to_owned(), about: String::new() }).collect();
-                                    if more_badges(ui, t, user.id, is_me, &hidden) {
+                                    if more_badges(ui, t, &self.theme, user.id, is_me, &hidden) {
                                         out.badges = Some((badges.clone(), SHOWN));
                                     }
                                 }
@@ -1901,6 +1941,7 @@ impl Chudcord {
                 }
                 Some(Ok(_)) => {}
             }
+
 
             // The full profile: Message, Friend and More under the badges.
             if kind == CardKind::Full && !is_me {
@@ -1930,14 +1971,14 @@ impl Chudcord {
                             out.friend = Some(true);
                         }
                         let (mr, _) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::hover());
-                        out.message |= card_button(ui, mr, egui::Id::new(("profile_message_full", user.id.0)), Some(icon::MESSAGE), "Message", false).clicked();
+                        out.message |= card_button(ui, mr, egui::Id::new(("profile_message_full", user.id.0)), Some(icon::MESSAGE), "Message", false, t.light).clicked();
                     } else {
                         out.message |= primary(ui, icon::MESSAGE, "Message").clicked();
                         let (fr, _) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::hover());
-                        self.friend_button(ui, fr, user.id, kind, &mut out);
+                        self.friend_button(ui, fr, user.id, kind, t.light, &mut out);
                     }
                     let (mr, _) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::hover());
-                    if card_button(ui, mr, egui::Id::new(("profile_more_full", user.id.0)), Some(icon::MORE), "More", false).clicked() {
+                    if card_button(ui, mr, egui::Id::new(("profile_more_full", user.id.0)), Some(icon::MORE), "More", false, t.light).clicked() {
                         out.more = Some(pos2(mr.right() + 8.0, mr.top()));
                     }
                 });
@@ -1951,11 +1992,22 @@ impl Chudcord {
                     if friends > 0 || servers > 0 {
                         ui.add_space(if kind == CardKind::Panel { 8.0 } else { 12.0 });
                         let guilds: Vec<Id> = p.mutual_guilds.iter().map(|g| g.id).collect();
-                        if let Some(tab) = self.mutuals_row(ui, &p.mutual_friends, &guilds, friends, servers, bg) {
+                        if let Some(tab) = self.mutuals_row(ui, t, &p.mutual_friends, &guilds, friends, servers, bg) {
                             out.mutual_tab = Some(tab);
                         }
                     }
                 }
+            }
+
+            // Why so much is missing from a private profile: 14 px in a box
+            // with 12 px around it.
+            if private {
+                ui.add_space(if kind == CardKind::Full { 24.0 } else { 12.0 });
+                Frame::none().fill(overlay(0.08)).stroke(Stroke::new(1.0_f32, chip_edge)).rounding(8.0).inner_margin(12.0).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    let fake = Message { guild_id: guild, ..Default::default() };
+                    self.render_bio(ui, &fake, &super::profile_voice::private_text(&display), t.text_normal, t.text_normal.a() < 255, actions);
+                });
             }
 
             // An app's popout offers "Add App": Discord's 32 px secondary
@@ -1985,7 +2037,7 @@ impl Chudcord {
                 Frame::none().fill(Color32::from_black_alpha(31)).stroke(stroke).rounding(8.0).inner_margin(Margin::same(6.0)).show(ui, |ui| {
                     ui.horizontal_top(|ui| {
                         let w = ui.available_width() - 32.0;
-                        ui.add(TextEdit::multiline(&mut e.draft.bio).id(id).frame(false).desired_rows(2).desired_width(w).hint_text(e.bio_hint).char_limit(super::profile_editor::BIO_LIMIT));
+                        ui.add(TextEdit::multiline(&mut e.draft.bio).id(id).frame(false).text_color(t.text_normal).desired_rows(2).desired_width(w).hint_text(e.bio_hint).char_limit(super::profile_editor::BIO_LIMIT));
                         let (r, resp) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
                         ui.painter().text(r.center(), Align2::CENTER_CENTER, icon::EMOJI, icon_font(18.0), if resp.hovered() { t.header_primary } else { t.interactive_normal });
                         if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
@@ -2006,7 +2058,7 @@ impl Chudcord {
                 } else {
                     ui.add_space(24.0);
                     let fake = Message { guild_id: guild, ..Default::default() };
-                    self.render_bio(ui, &fake, bio, t.text_normal, actions);
+                    self.render_bio(ui, &fake, bio, t.text_normal, t.text_normal.a() < 255, actions);
                 }
             }
 
@@ -2118,7 +2170,7 @@ impl Chudcord {
                 if let Some(a) = acts.first() {
                     ui.add_space(10.0);
                     let top = ui.cursor().top();
-                    out.listen_along |= self.activity_card(ui, a, user.id, true);
+                    out.listen_along |= self.activity_card(ui, t, a, user.id, true);
                     // Someone else's: React / Reply on it, as on Discord's.
                     if !is_me && !user.bot {
                         let card = Rect::from_x_y_ranges(ui.max_rect().x_range(), top..=ui.cursor().top());
@@ -2131,6 +2183,11 @@ impl Chudcord {
                         }
                     }
                 }
+            }
+
+            // The call they're in (the full profile has it under Activity).
+            if small && edit.is_none() {
+                out.voice = self.profile_voice_card(ui, t, user.id, guild, kind as u8, if kind == CardKind::Panel { 20.0 } else { 12.0 });
             }
 
             // "Member Since" is in Discord's DM side panel, not the popouts.
@@ -2150,7 +2207,7 @@ impl Chudcord {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
                     let (logo, lr) = ui.allocate_exact_size(vec2(16.0, 18.0), Sense::hover());
-                    egui::Image::new(super::brand_icons::discord_logo(0xdbdee1)).paint_at(ui, Rect::from_center_size(logo.center(), vec2(16.0, 16.0)));
+                    egui::Image::new(super::brand_icons::discord_logo(if t.light { 0x4e5058 } else { 0xdbdee1 })).paint_at(ui, Rect::from_center_size(logo.center(), vec2(16.0, 16.0)));
                     lr.on_hover_text("Discord");
                     ui.label(RichText::new(&*short_date(user.id.timestamp_ms())).size(14.0).color(t.text_normal));
                     let joined = member.as_ref().and_then(|m| m.joined_at.as_deref()).and_then(|j| chrono::DateTime::parse_from_rfc3339(j).ok());
@@ -2219,8 +2276,12 @@ impl Chudcord {
                 let adding_id = egui::Id::new(("roles_adding", user.id.0, guild.map(|g| g.0)));
                 let show_all = !expandable || self.rencord.enabled(rencord::plugins::always_expand_roles::ID).is_some() || ui.data(|d| d.get_temp::<bool>(open_id).unwrap_or(false));
                 let mut adding = ui.data(|d| d.get_temp::<bool>(adding_id).unwrap_or(false));
-                // The pills' 1 px edge: white 8 % on a profile theme.
-                let edge = if self.theme_colors(user.id, guild).is_some() { crate::style::rgba(255, 255, 255, 20) } else { t.border_subtle };
+                // The pills' 1 px edge: white 8 % on a profile theme (black on a light one).
+                let edge = match self.theme_colors(user.id, guild) {
+                    Some(_) if t.light => crate::style::rgba(0, 0, 0, 31),
+                    Some(_) => crate::style::rgba(255, 255, 255, 20),
+                    None => t.border_subtle,
+                };
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
                     let shown = if show_all { guild_roles.len() } else { 3 };
@@ -2308,7 +2369,8 @@ impl Chudcord {
             // Like Discord: a popout taller than the window (20 px to spare)
             // scrolls between its header and its message box.
             if kind == CardKind::Popout {
-                let room = (ui.ctx().screen_rect().height() - 20.0 - (BANNER_H + 43.0 + inset) - (16.0 + 46.0 + 16.0 + inset)).max(120.0);
+                let bar = if private { super::profile_voice::PRIVATE_BAR } else { 0.0 };
+                let room = (ui.ctx().screen_rect().height() - 20.0 - bar - (BANNER_H + 43.0 + inset) - (16.0 + 46.0 + 16.0 + inset)).max(120.0);
                 crate::ui::scroll::vertical().id_salt(("profile_popout_body", user.id.0)).max_height(room).auto_shrink([false, true]).show(ui, |ui| sections(ui));
             } else {
                 sections(ui);
@@ -2353,16 +2415,21 @@ impl Chudcord {
                 let edge = if themed { 0.0 } else { 1.0 };
                 let (bx, _) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0 + 2.0 * edge), Sense::hover());
                 if themed {
-                    ui.painter().rect_filled(bx, 8.0, crate::style::rgba(255, 255, 255, 31));
+                    // (White would not show on a light card.)
+                    ui.painter().rect_filled(bx, 8.0, if t.light { Color32::from_black_alpha(20) } else { crate::style::rgba(255, 255, 255, 31) });
                 } else {
                     ui.painter().rect(bx.shrink(0.5), 8.0, Color32::from_black_alpha(31), Stroke::new(1.0_f32, t.border_subtle));
                 }
                 let text_rect = Rect::from_min_max(pos2(bx.left() + 15.0 + edge, bx.top() + 1.0), pos2(bx.right() - 48.0, bx.bottom() - 1.0));
                 let mut field = ui.new_child(egui::UiBuilder::new().max_rect(text_rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
+                if t.light != self.theme.light {
+                    field.visuals_mut().text_cursor.stroke.color = t.header_primary;
+                }
                 field.add(
                     TextEdit::multiline(draft)
                         .id(id)
                         .frame(false)
+                        .text_color(t.text_normal)
                         .desired_rows(1)
                         .margin(Margin::ZERO)
                         .font(FontId::proportional(16.0))
@@ -2437,7 +2504,7 @@ impl Chudcord {
         if Some(user.id) != self.store.me_id() && !user.bot {
             self.api_get_once(&format!("note:{}", user.id), format!("/users/@me/notes/{}", user.id));
         }
-        let t = self.theme.clone();
+        let ct = self.card_text_theme(user.id, None);
         let bg = self.popout_background(user.id, None);
         // Discord's redesigned sidebar: a card floating 8 px in from the chat
         // (2 px padding inside), "View Full Profile" pinned at its foot.
@@ -2454,6 +2521,7 @@ impl Chudcord {
         let (mut board, mut listen) = (false, false);
         let (mut friend, mut mutual_tab, mut more) = (None, None, None);
         let (mut status_react, mut status_reply) = (None, None);
+        let mut voice = None;
         let footer = Rect::from_min_max(pos2(card.left() + 2.0, card.bottom() - 74.0), card.max - vec2(2.0, 2.0));
         let body = Rect::from_min_max(card.min, pos2(card.right(), footer.top()));
         let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(body).layout(egui::Layout::top_down(egui::Align::Min)));
@@ -2474,6 +2542,7 @@ impl Chudcord {
             more = out.more;
             status_react = out.status_react;
             status_reply = out.status_reply;
+            voice = out.voice;
         });
         // (The panel's effect starts over for each person it shows.)
         if let Some(sku) = effect {
@@ -2490,7 +2559,7 @@ impl Chudcord {
             if resp.hovered() { overlay(0.2) } else { overlay(0.12) },
             Stroke::new(1.0_f32, crate::style::rgba(151, 151, 159, 10)),
         );
-        ui.painter().text(button.center(), Align2::CENTER_CENTER, crate::i18n::tr("View Full Profile"), crate::style::medium(16.0), t.header_primary);
+        ui.painter().text(button.center(), Align2::CENTER_CENTER, crate::i18n::tr("View Full Profile"), crate::style::medium(16.0), ct.header_primary);
         full_profile |= resp.clicked();
         for a in actions {
             if let UiAction::Reveal(id, k) = a {
@@ -2517,6 +2586,13 @@ impl Chudcord {
         }
         if board {
             self.open_full_profile_on(user.clone(), None, TAB_BOARD);
+        }
+        if let Some(pick) = voice {
+            // (At the window's edge: the menu opens leftwards.)
+            self.voice_picked(match pick {
+                super::profile_voice::VoicePick::Menu(channel, at) => super::profile_voice::VoicePick::Menu(channel, at - vec2(32.0 + 8.0 + 188.0, 0.0)),
+                join => join,
+            });
         }
         if listen {
             self.toggle_listen_along(user.id);
@@ -2553,7 +2629,7 @@ impl Chudcord {
         let bg = self.popout_background(user.id, guild);
         // A menu of the card's that is open now takes this frame's clicks
         // and Escape (even the one that closes it).
-        let menu_open = self.profile_more.is_some() || self.remove_friend.is_some() || self.tag_popout.is_some() || ctx.memory(|m| m.any_popup_open());
+        let menu_open = self.profile_more.is_some() || self.remove_friend.is_some() || self.tag_popout.is_some() || self.channel_menu.is_some() || ctx.memory(|m| m.any_popup_open());
         let mut draft = self.profile.as_mut().map(|p| std::mem::take(&mut p.dm_draft)).unwrap_or_default();
         let mut actions = Vec::new();
         let mut out = CardOut::default();
@@ -2625,6 +2701,12 @@ impl Chudcord {
         if out.listen_along {
             self.toggle_listen_along(user.id);
         }
+        if let Some(pick) = out.voice.take() {
+            if self.voice_picked(pick) {
+                self.profile = None;
+                return;
+            }
+        }
         if let Some(add) = out.friend {
             self.friend_click(&user, add);
         }
@@ -2683,7 +2765,7 @@ impl Chudcord {
             self.profile = None;
             self.settings_tab = crate::app::SettingsTab::Profiles;
             self.settings_open = true;
-        } else if !menu_open && self.profile_more.is_none() && ((area.response.clicked_elsewhere() && ctx.cumulative_pass_nr() > opened + 1) || ctx.input(|i| i.key_pressed(Key::Escape))) {
+        } else if !menu_open && self.profile_more.is_none() && self.channel_menu.is_none() && ((area.response.clicked_elsewhere() && ctx.cumulative_pass_nr() > opened + 1) || ctx.input(|i| i.key_pressed(Key::Escape))) {
             self.profile = None;
         }
     }
@@ -3671,7 +3753,7 @@ impl Chudcord {
             let x = Rect::from_min_size(pos2(modal.right() - 40.0, modal.top() + 8.0 + bar), vec2(32.0, 32.0));
             let xr = ui.interact(x, egui::Id::new("full_profile_close"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
             ui.painter().rect(x, 8.0, if xr.hovered() { overlay(0.2) } else { overlay(0.12) }, Stroke::new(1.0_f32, crate::style::rgba(151, 151, 159, 10)));
-            ui.painter().text(x.center(), Align2::CENTER_CENTER, icon::CLOSE, icon_font(14.0), t.header_primary);
+            ui.painter().text(x.center(), Align2::CENTER_CENTER, icon::CLOSE, icon_font(14.0), ct.header_primary);
             close |= xr.clicked();
 
             // The card: 400 px, 49 px in, down to the window's bottom edge
@@ -3784,7 +3866,7 @@ impl Chudcord {
                 }
             });
             let y = rui.cursor().top();
-            rui.painter().hline(right.x_range(), y - 0.5, Stroke::new(1.0_f32, t.border_subtle));
+            rui.painter().hline(right.x_range(), y - 0.5, Stroke::new(1.0_f32, ct.border_subtle));
             // (8 px to the panel, whose content starts 10 px in; the row
             // above already left this layout's own 3 px.)
             rui.add_space(18.0 - rui.spacing().item_spacing.y);
@@ -3804,7 +3886,7 @@ impl Chudcord {
                         let list = profile.as_ref().map(|p| p.mutual_friends.clone()).unwrap_or_default();
                         if list.is_empty() {
                             ui.add_space(60.0);
-                            ui.vertical_centered(|ui| ui.label(RichText::new(crate::i18n::tr("No mutual friends")).size(15.0).color(t.text_muted)));
+                            ui.vertical_centered(|ui| ui.label(RichText::new(crate::i18n::tr("No mutual friends")).size(15.0).color(ct.text_muted)));
                         }
                         // Discord's rows: 48 px (2 px apart), a 40 px avatar
                         // 4 px in, the name in 16 px medium and, when they
@@ -3854,7 +3936,7 @@ impl Chudcord {
                         };
                         for (i, a) in acts.iter().enumerate() {
                             let top = ui.cursor().top();
-                            listen |= self.activity_card(ui, a, user.id, false);
+                            listen |= self.activity_card(ui, &ct, a, user.id, false);
                             // Someone else's: React / Reply on each.
                             if !is_me && !user.bot {
                                 let card = Rect::from_x_y_ranges(ui.max_rect().x_range(), top..=ui.cursor().top());
@@ -3867,18 +3949,24 @@ impl Chudcord {
                             }
                             ui.add_space(12.0);
                         }
+                        let before_voice = ui.cursor().top();
+                        out.voice = self.profile_voice_card(ui, &ct, user.id, guild, CardKind::Full as u8, 0.0);
+                        let in_voice = ui.cursor().top() > before_voice;
+                        if in_voice {
+                            ui.add_space(12.0);
+                        }
                         if !recent.is_empty() {
                             self.recent_activity_ui(ui, &ct, &recent, is_me);
                         }
-                        if acts.is_empty() && recent.is_empty() {
+                        if acts.is_empty() && recent.is_empty() && !in_voice {
                             ui.add_space((right.height() * 0.3).max(40.0));
                             ui.vertical_centered(|ui| {
-                                ui.label(bold(crate::i18n::trf("{name} doesn’t have any activity to share here", &[("name", &name)])).size(17.0).color(t.header_primary));
+                                ui.label(bold(crate::i18n::trf("{name} doesn’t have any activity to share here", &[("name", &name)])).size(17.0).color(ct.header_primary));
                                 ui.add_space(6.0);
-                                ui.label(RichText::new(crate::i18n::tr("No activity shared yet – drop them a friendly hello to start chatting")).size(14.0).color(t.text_normal));
+                                ui.label(RichText::new(crate::i18n::tr("No activity shared yet – drop them a friendly hello to start chatting")).size(14.0).color(ct.text_normal));
                                 if !is_me {
                                     ui.add_space(16.0);
-                                    let b = Button::new(RichText::new(format!("{}  {}", icon::MESSAGE, crate::i18n::tr("Message"))).font(icon_font(14.0)).color(t.header_primary)).fill(overlay(0.16)).rounding(8.0).min_size(vec2(0.0, 32.0));
+                                    let b = Button::new(RichText::new(format!("{}  {}", icon::MESSAGE, crate::i18n::tr("Message"))).font(icon_font(14.0)).color(ct.header_primary)).fill(overlay(0.16)).rounding(8.0).min_size(vec2(0.0, 32.0));
                                     message |= ui.add(b).clicked();
                                 }
                             });
@@ -3931,6 +4019,12 @@ impl Chudcord {
         if is_me {
             self.tag_picker_ui(ctx);
         }
+        if let Some(pick) = out.voice.take() {
+            if self.voice_picked(pick) {
+                self.full_profile = None;
+                return;
+            }
+        }
         if let Some(v) = out.view.take() {
             self.viewer = Some(v.into());
         } else if let Some((g, at)) = out.tag.take() {
@@ -3955,7 +4049,7 @@ impl Chudcord {
             self.select_guild(Some(g));
         } else if let Some(u) = open_user {
             self.open_full_profile(u, None);
-        } else if close && self.viewer.is_none() && self.tag_popout.is_none() && self.profile_more.is_none() && self.remove_friend.is_none() && !ctx.data(|d| d.get_temp::<RecentMenu>(egui::Id::new("recent_activity_menu")).is_some()) {
+        } else if close && self.viewer.is_none() && self.tag_popout.is_none() && self.profile_more.is_none() && self.remove_friend.is_none() && self.channel_menu.is_none() && !ctx.data(|d| d.get_temp::<RecentMenu>(egui::Id::new("recent_activity_menu")).is_some()) {
             self.full_profile = None;
         }
     }
@@ -4228,7 +4322,8 @@ impl Chudcord {
         if tab != TAB_SERVERS {
             tab = TAB_BIO;
         }
-        let t = self.theme.clone();
+        // (On an app's own colours, in the text that shows on them.)
+        let t = self.card_text_theme(user.id, guild);
         let screen = ctx.screen_rect();
         let mut close = ctx.input(|i| i.key_pressed(Key::Escape));
         close |= crate::style::backdrop(ctx, "full_profile_bg", Order::Foreground, 184).clicked() && ctx.cumulative_pass_nr() > opened + 1;
@@ -4339,7 +4434,7 @@ impl Chudcord {
                 }
                 if let Some(bio) = profile.as_ref().and_then(|p| p.bio()).filter(|_| !crate::streamer::hides_personal()) {
                     let fake = Message { guild_id: guild, ..Default::default() };
-                    self.render_markdown_sized(ui, &fake, bio, 14.0, t.text_normal, &mut actions);
+                    self.render_bio(ui, &fake, bio, t.text_normal, t.text_normal.a() < 255, &mut actions);
                     ui.add_space(14.0);
                 }
                 ui.label(bold(crate::i18n::tr("Member Since")).size(12.0).color(t.header_secondary));
@@ -4595,7 +4690,7 @@ fn subtle(t: &crate::style::Theme) -> Color32 {
 /// ago" for its tooltip): seconds under a minute, minutes under an hour,
 /// hours under twelve, days under nine, weeks under four, then months of
 /// 30 days; each rounded to the nearest.
-fn ago(secs: i64) -> (String, String) {
+pub(super) fn ago(secs: i64) -> (String, String) {
     const MINUTE: i64 = 60;
     const HOUR: i64 = 3600;
     const DAY: i64 = 86_400;

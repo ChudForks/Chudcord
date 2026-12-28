@@ -27,7 +27,8 @@ impl Chudcord {
     /// the pointer is on the panel. `region` is the chat and the list together.
     pub(super) fn member_list_grip(&mut self, ui: &Ui, region: Rect) {
         let panel = ui.max_rect();
-        let rect = Rect::from_min_size(pos2(panel.right() - 26.0, panel.top() + 6.0), vec2(20.0, 20.0));
+        // (Clear of what the list has at its top: Activity's arrow is under it.)
+        let rect = Rect::from_min_size(pos2(panel.right() - 26.0, panel.top() + 1.0), vec2(20.0, 17.0));
         let resp = ui.interact(rect, egui::Id::new("member_list_grip"), Sense::drag());
         let dragged = resp.dragged_by(egui::PointerButton::Primary);
         if dragged || resp.drag_stopped() {
@@ -60,7 +61,7 @@ impl Chudcord {
         }
         let ink = if near { self.theme.header_primary } else { self.theme.text_muted };
         for (x, y) in [(-1.0, -1.0), (-1.0, 0.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 0.0), (1.0, 1.0)] {
-            ui.painter().circle_filled(rect.center() + vec2(x * 2.5, y * 5.0), 1.4, ink);
+            ui.painter().circle_filled(rect.center() + vec2(x * 2.5, y * 4.5), 1.4, ink);
         }
         if dragged {
             ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);

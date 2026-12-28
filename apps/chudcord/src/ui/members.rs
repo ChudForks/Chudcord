@@ -19,6 +19,7 @@ impl Chudcord {
         let t = self.theme.clone();
         let Some(ch) = self.current_channel.map(|c| self.store.member_list_channel(c)) else { return };
         let Some((gid, list_id)) = self.store.list_id_for(ch) else { return };
+        self.want_recent_activity(gid, ch);
         // Borrowed, not cloned: this runs every frame.
         let roles: &[discord::model::Role] = self.store.guilds.get(&gid).map(|g| g.guild.roles.as_slice()).unwrap_or(&[]);
         let role_name = |id: &str| -> String {
@@ -56,6 +57,9 @@ impl Chudcord {
         let mut menu: Option<(User, egui::Pos2)> = None;
         let mut need_more = false;
         let mut loaded_items = 0;
+        // The Activity section's gear and arrow, and what it had on screen.
+        let (mut settings, mut fold) = (false, false);
+        let mut recent_seen = Vec::new();
         crate::ui::scroll::vertical().id_salt(("members", ch.0)).auto_shrink([false, false]).show(ui, |ui| {
             // Discord: rows exactly 44 px apart, each group heading 20 px below.
             ui.spacing_mut().item_spacing.y = 0.0;
@@ -90,6 +94,11 @@ impl Chudcord {
                     p.galley(pos2(cx, cy - g.size().y / 2.0), g, t.text_muted);
                 }
             }
+            let recent = self.recent_activity_section(ui, &t, gid, ch);
+            (settings, fold) = (recent.settings, recent.fold && !recent.settings);
+            recent_seen = recent.shown;
+            open = recent.open;
+            menu = recent.menu;
             let mut offline = false;
             for item in list.items.iter() {
                 match item {
@@ -251,6 +260,17 @@ impl Chudcord {
                 *w += 1;
                 self.subscribe_members(ch);
             }
+        }
+
+        self.recent_activity_seen(ch, recent_seen);
+        if fold {
+            self.fold_recent_activity(gid);
+        }
+        if settings {
+            self.settings_open = true;
+            self.settings_tab = crate::app::SettingsTab::Appearance;
+            // (Its Layout section, where the switch is.)
+            ui.data_mut(|d| d.insert_temp(super::settings::jump_id(), 8usize));
         }
         if let Some((user, at)) = open {
             self.open_profile(user, Some(gid), self.beside_member_list(at));

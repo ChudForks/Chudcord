@@ -1800,35 +1800,52 @@ impl Store {
         let gid = ch.guild_id?;
         let me = self.me_id()?;
         let my_roles = self.perm_roles(gid)?;
+        // (A previewed role isn't you: your own overwrite doesn't count.)
+        Some(self.overwrites_on(ch, base, gid, my_roles, Some(me).filter(|_| self.viewed_role(gid).is_none())))
+    }
+
+    /// Whether `user` can see a channel of their server, as far as Chudcord
+    /// knows their roles; not for someone it doesn't know as a member.
+    pub fn member_sees(&self, user: Id, ch: &Channel) -> bool {
+        let Some((gid, g)) = ch.guild_id.and_then(|g| Some((g, self.guilds.get(&g)?))) else { return false };
+        let Some(member) = self.members.get(&(gid, user)) else { return false };
+        if g.guild.owner_id == Some(user) {
+            return true;
+        }
+        let base = g.guild.roles.iter().filter(|r| r.id == gid || member.roles.contains(&r.id)).fold(0, |p, r| p | r.permission_bits());
+        base & permissions::ADMINISTRATOR != 0 || self.overwrites_on(ch, base, gid, &member.roles, Some(user)) & permissions::VIEW_CHANNEL != 0
+    }
+
+    /// `perms` with a channel's overwrites for someone with `roles` applied,
+    /// `member`'s own among them.
+    fn overwrites_on(&self, ch: &Channel, perms: u64, gid: Id, roles: &[Id], member: Option<Id>) -> u64 {
         // Threads follow their parent channel's overwrites.
         let ch = match ch.parent_id.filter(|_| channel_kind::is_thread(ch.kind)).and_then(|p| self.channels.get(&p)) {
             Some(parent) => parent,
             None => ch,
         };
-        let mut perms = base;
+        let mut perms = perms;
 
         let ows = &ch.permission_overwrites;
         if ows.is_empty() {
-            return Some(perms);
+            return perms;
         }
         if let Some(o) = ows.iter().find(|o| o.id == gid && !o.is_member()) {
             perms &= !o.deny_bits();
             perms |= o.allow_bits();
         }
         let (mut allow, mut deny) = (0u64, 0u64);
-        for o in ows.iter().filter(|o| !o.is_member() && o.id != gid && my_roles.contains(&o.id)) {
+        for o in ows.iter().filter(|o| !o.is_member() && o.id != gid && roles.contains(&o.id)) {
             allow |= o.allow_bits();
             deny |= o.deny_bits();
         }
         perms &= !deny;
         perms |= allow;
-        // (A previewed role isn't you: your own overwrite doesn't count.)
-        let own = self.viewed_role(gid).is_none();
-        if let Some(o) = ows.iter().find(|o| own && o.is_member() && o.id == me) {
+        if let Some(o) = ows.iter().find(|o| o.is_member() && Some(o.id) == member) {
             perms &= !o.deny_bits();
             perms |= o.allow_bits();
         }
-        Some(perms)
+        perms
     }
 
     // ---- lookups ----------------------------------------------------------
@@ -2827,6 +2844,16 @@ impl Store {
     /// The voice channel `user` is in (in servers you share), if any.
     pub fn voice_channel_of(&self, user: Id) -> Option<Id> {
         self.voice.iter().find(|(_, users)| users.contains(&user)).map(|(c, _)| *c)
+    }
+
+    /// The server voice channel `user` is in that you can see: the one in
+    /// `guild` first (a bot can be in several servers' calls at once).
+    pub fn visible_voice_of(&self, user: Id, guild: Option<Id>) -> Option<Id> {
+        let seen = |id: &Id| self.channels.get(id).is_some_and(|c| c.guild_id.is_some() && self.can_view(c));
+        guild
+            .and_then(|g| self.voice_at.get(&(Some(g), user)).copied())
+            .filter(seen)
+            .or_else(|| self.voice.iter().filter(|(id, users)| users.contains(&user) && seen(id)).map(|(id, _)| *id).min())
     }
 
     /// A voice state (VOICE_STATE_UPDATE): where someone is, and their
