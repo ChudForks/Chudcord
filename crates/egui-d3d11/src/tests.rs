@@ -186,6 +186,52 @@ fn a_frame_again() {
     assert!(!painter.paint_again(&mut window, size, 1.0, black), "the other window's frame came after");
 }
 
+/// With no screen on, a frame gets into its window by another way, the right
+/// way up and in its own colours; also after the window grew.
+#[test]
+fn a_frame_without_a_screen() {
+    use windows::Win32::Foundation::COLORREF;
+    use windows::Win32::Graphics::Gdi::{GetDC, GetPixel, ReleaseDC};
+    use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, ShowWindow, SetWindowPos, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER, SW_SHOWNOACTIVATE, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP};
+    let mut painter = Painter::new(Device::new().unwrap()).unwrap();
+    let white = ImageData::Color(std::sync::Arc::new(ColorImage::new([1, 1], Color32::WHITE)));
+    painter.set_texture(TextureId::User(1), &ImageDelta { image: white, options: TextureOptions::NEAREST, pos: None });
+    // (Shown, or it has nothing to copy into; for a moment, and out of the way.)
+    let window = unsafe { CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, windows::core::w!("STATIC"), None, WS_POPUP, 0, 0, 90, 50, None, None, None, None) }.unwrap();
+    let mut surface = painter.device.surface(window.0 as isize, [90, 50]).unwrap();
+    let _ = unsafe { ShowWindow(window, SW_SHOWNOACTIVATE) };
+    for size in [[90, 50], [131, 70]] {
+        unsafe { SetWindowPos(window, None, 0, 0, size[0] as i32, size[1] as i32, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) }.unwrap();
+        let all = rect(0.0, 0.0, 200.0, 200.0);
+        let corner = quad(rect(0.0, 0.0, 20.0, 10.0), all, TextureId::User(1), Color32::from_rgb(200, 30, 90));
+        painter.paint(&mut surface, size, 1.0, [0.0, 0.0, 1.0, 1.0], &[corner]);
+        surface.copy_into_window();
+        let seen = |x: i32, y: i32| {
+            let COLORREF(c) = unsafe {
+                let dc = GetDC(window);
+                let c = GetPixel(dc, x, y);
+                ReleaseDC(window, dc);
+                c
+            };
+            [c as u8, (c >> 8) as u8, (c >> 16) as u8]
+        };
+        let (right, bottom) = (size[0] as i32 - 1, size[1] as i32 - 1);
+        assert_eq!([seen(0, 0), seen(19, 9), seen(20, 9), seen(19, 10), seen(right, bottom)], [[200, 30, 90], [200, 30, 90], [0, 0, 255], [0, 0, 255], [0, 0, 255]]);
+    }
+    // What a frame of a large window costs this way (`--nocapture` shows it).
+    let size = [1920, 1040];
+    painter.paint(&mut surface, size, 1.0, [0.2, 0.2, 0.2, 1.0], &[]);
+    let mut took = Duration::ZERO;
+    for _ in 0..20 {
+        std::thread::sleep(COPIES);
+        let start = Instant::now();
+        surface.copy_into_window();
+        took += start.elapsed();
+    }
+    println!("{size:?}: {:.1} ms a frame", took.as_secs_f64() * 1000.0 / 20.0);
+    unsafe { DestroyWindow(window) }.unwrap();
+}
+
 /// A rounded rectangle worked out by the pixel shader.
 #[test]
 fn a_rounded_rectangle() {
