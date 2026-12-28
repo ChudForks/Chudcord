@@ -32,12 +32,28 @@ pub struct ReleaseNotes {
 }
 
 pub const NOTES: ReleaseNotes = ReleaseNotes {
-    version: "0.5.1",
-    date: (2026, 12, 27),
-    sections: &[Section {
-        kind: Kind::New,
-        changes: &[("A new plugin: PraiseGod.", "A button in your DMs with 3935 sends \"praise God, fuck Dorian\". Turn it on in Settings → Rencord Plugins.")],
-    }],
+    version: "0.5.2",
+    date: (2026, 12, 28),
+    sections: &[
+        Section {
+            kind: Kind::New,
+            changes: &[
+                ("Activity in the member list.", "What people in a server played and listened to lately. Settings → Appearance → Layout turns it off."),
+                ("In voice, on profiles.", "See which call someone is in and who is there, and join it from their profile."),
+            ],
+        },
+        Section {
+            kind: Kind::Improved,
+            changes: &[
+                ("Private profiles say so.", "A bar at the top and a note about what is hidden, as in Discord."),
+                ("Songs show more.", "The album under the artist, and the artist under a name when your music app asks for it."),
+            ],
+        },
+        Section {
+            kind: Kind::Fixed,
+            changes: &[("Light profiles are readable.", "Their text and icons are dark now, in bios and the message box too.")],
+        },
+    ],
 };
 
 #[cfg(test)]
