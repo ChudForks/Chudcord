@@ -32,26 +32,14 @@ pub struct ReleaseNotes {
 }
 
 pub const NOTES: ReleaseNotes = ReleaseNotes {
-    version: "0.5.2",
-    date: (2026, 12, 28),
+    // (Being written: the version isn't raised yet, and the day is to be set
+    // when it is.)
+    version: "0.5.3",
+    date: (2026, 12, 29),
     sections: &[
         Section {
-            kind: Kind::New,
-            changes: &[
-                ("Activity in the member list.", "What people in a server played and listened to lately. Settings → Appearance → Layout turns it off."),
-                ("In voice, on profiles.", "See which call someone is in and who is there, and join it from their profile."),
-            ],
-        },
-        Section {
-            kind: Kind::Improved,
-            changes: &[
-                ("Private profiles say so.", "A bar at the top and a note about what is hidden, as in Discord."),
-                ("Songs show more.", "The album under the artist, and the artist under a name when your music app asks for it."),
-            ],
-        },
-        Section {
             kind: Kind::Fixed,
-            changes: &[("Light profiles are readable.", "Their text and icons are dark now, in bios and the message box too.")],
+            changes: &[("No more blank window with the lid closed.", "Chudcord and its setup now show up over remote control apps like RustDesk while a laptop's lid is closed.")],
         },
     ],
 };
