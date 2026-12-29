@@ -39,7 +39,10 @@ pub const NOTES: ReleaseNotes = ReleaseNotes {
     sections: &[
         Section {
             kind: Kind::Fixed,
-            changes: &[("No more blank window with the lid closed.", "Chudcord and its setup now show up over remote control apps like RustDesk while a laptop's lid is closed.")],
+            changes: &[
+                ("No more blank window with the lid closed.", "Chudcord and its setup now show up over remote control apps like RustDesk while a laptop's lid is closed."),
+                ("Menus show in front of playing videos.", "Right-click menus and tooltips no longer hide behind a playing YouTube video, and it keeps playing under them."),
+            ],
         },
     ],
 };

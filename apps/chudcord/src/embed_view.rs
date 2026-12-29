@@ -3,6 +3,9 @@
 //! `<iframe>` once you press play; there is no other way to play them, so
 //! Chudcord does the same in a small child webview (WebView2 on Windows) that
 //! sits exactly over the embed's media box. Everything around it stays native.
+//! A webview is a window of its own, always in front of what Chudcord draws:
+//! menus, tooltips and toasts over a player show because their shapes are cut
+//! out of it (see [`covers`]).
 //!
 //! The webview only ever shows a tiny wrapper page holding the iframe (same
 //! sandbox as Discord's): top-level navigation is locked to that page, popups
@@ -60,16 +63,126 @@ pub struct EmbedView {
     placed: Option<Placed>,
 }
 
-/// Where and how a player was put: its bounds, the part of it that shows
-/// (see [`geometry`]), its corner radius in pixels, and the zoom.
-type Placed = ([i32; 4], Option<[i32; 4]>, i32, f32);
+/// Where a player goes: over the box at `rect` with `rounding` corners,
+/// showing only the part inside `clip` (the chat's visible area) that nothing
+/// is drawn `over`.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Spot {
+    pub rect: egui::Rect,
+    pub clip: egui::Rect,
+    pub rounding: f32,
+    pub over: Vec<Cover>,
+}
 
-/// The placement for a player box at `rect` with `rounding` corners, at
-/// Chudcord's zoom (the page is zoomed as much, so a player lays out at the
-/// size of the box that stood in for it).
-fn placement(rect: egui::Rect, clip: egui::Rect, ppp: f32, zoom: f32, rounding: f32) -> Placed {
-    let (bounds, region) = geometry(rect, clip, ppp);
-    (bounds, region, (rounding * ppp).round() as i32, zoom)
+/// Something drawn over a player: its box, and the radius of its corners.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Cover {
+    pub rect: egui::Rect,
+    pub rounding: f32,
+}
+
+/// How a player was put there, in pixels.
+#[derive(Clone, PartialEq)]
+struct Placed {
+    bounds: [i32; 4],
+    shape: Shape,
+    zoom: f32,
+}
+
+/// The part of the webview's window that shows, in its own pixels.
+#[derive(Clone, PartialEq)]
+struct Shape {
+    size: [i32; 2],
+    /// Left, top, right, bottom of what's inside the chat (see [`geometry`]).
+    region: Option<[i32; 4]>,
+    /// Its corner radius.
+    radius: i32,
+    /// What is cut out of it: left, top, right, bottom and corner radius.
+    holes: Vec<[i32; 5]>,
+}
+
+/// The placement for `spot`, at Chudcord's zoom (the page is zoomed as much,
+/// so a player lays out at the size of the box that stood in for it).
+fn placement(spot: &Spot, ppp: f32, zoom: f32) -> Placed {
+    let (bounds, region) = geometry(spot.rect, spot.clip, ppp);
+    // (Whole pixels outwards: no line of the player on a menu's edge.)
+    let hole = |c: &Cover| {
+        let (min, max) = (c.rect.min * ppp, c.rect.max * ppp);
+        [min.x.floor() as i32 - bounds[0], min.y.floor() as i32 - bounds[1], max.x.ceil() as i32 - bounds[0], max.y.ceil() as i32 - bounds[1], (c.rounding * ppp).floor() as i32]
+    };
+    let shape = Shape { size: [bounds[2], bounds[3]], region, radius: (spot.rounding * ppp).round() as i32, holes: spot.over.iter().map(hole).collect() };
+    Placed { bounds, shape, zoom }
+}
+
+/// Layers painted without an egui area of their own (which egui doesn't list)
+/// that can lie over the chat.
+const PAINTED_LAYERS: [(egui::Order, &str); 5] = [
+    (egui::Order::Foreground, "drop_overlay"),
+    (egui::Order::Tooltip, "toast"),
+    (egui::Order::Tooltip, "toast_leaving"),
+    (egui::Order::Tooltip, "inbox_notice"),
+    (egui::Order::Tooltip, "autoscroll_mark"),
+];
+
+/// What this frame draws inside `seen` in the layers above `layer`: menus,
+/// tooltips, dialogs, toasts. Read from the painted shapes once all of them
+/// are there, so something opening, sliding or fading out counts exactly
+/// where it shows.
+pub fn covers(ctx: &egui::Context, layer: egui::LayerId, seen: egui::Rect) -> Vec<Cover> {
+    use egui::emath::TSTransform;
+    let above: Vec<(egui::LayerId, TSTransform)> = ctx.memory(|m| {
+        let areas: Vec<egui::LayerId> = m.layer_ids().collect();
+        // (A layer that isn't an area is drawn after the areas of its order.)
+        let at = areas.iter().position(|l| *l == layer).unwrap_or(areas.len());
+        let areas = areas.iter().enumerate().filter(|(i, l)| l.order > layer.order || (l.order == layer.order && *i > at)).map(|(_, l)| *l);
+        let painted = PAINTED_LAYERS.iter().map(|(order, id)| egui::LayerId::new(*order, egui::Id::new(*id))).filter(|l| l.order > layer.order);
+        areas.chain(painted).map(|l| (l, m.layer_transforms.get(&l).copied().unwrap_or_default())).collect()
+    });
+    let mut found = Vec::new();
+    ctx.graphics(|g| {
+        for (layer, moved) in above {
+            for s in g.get(layer).into_iter().flat_map(|list| list.all_entries()) {
+                add_covers(&mut found, &s.shape, s.clip_rect, moved, seen);
+            }
+        }
+    });
+    found
+}
+
+/// Adds what `shape` (drawn inside `clip`, both `moved`) fills of `seen`,
+/// unless what was found before it has that already: a menu is its background
+/// and nothing more.
+fn add_covers(found: &mut Vec<Cover>, shape: &egui::Shape, clip: egui::Rect, moved: egui::emath::TSTransform, seen: egui::Rect) {
+    let clear = egui::Color32::TRANSPARENT;
+    let (rect, rounding) = match shape {
+        egui::Shape::Vec(shapes) => return shapes.iter().for_each(|s| add_covers(found, s, clip, moved, seen)),
+        // (Blurred: a shadow. The player shows right up to what casts it.)
+        egui::Shape::Rect(r) if r.fill != clear && r.blur_width <= 0.0 => {
+            let (c, edge) = (r.rounding, if r.stroke.is_empty() { 0.0 } else { r.stroke.width / 2.0 });
+            let round = c.nw.min(c.ne).min(c.sw).min(c.se);
+            (r.rect.expand(edge), if round > 0.0 { round + edge } else { 0.0 })
+        }
+        egui::Shape::Circle(c) if c.fill != clear => (egui::Rect::from_center_size(c.center, egui::Vec2::splat(2.0 * c.radius)), c.radius),
+        egui::Shape::Path(p) if p.fill != clear => (egui::Rect::from_points(&p.points), 0.0),
+        egui::Shape::Mesh(m) => (m.calc_bounds(), 0.0),
+        // Outlines, and text (which lies on a background of its own).
+        _ => return,
+    };
+    let (rect, clip) = (moved * rect, moved * clip);
+    let shown = rect.intersect(clip);
+    let over = shown.intersect(seen);
+    if !over.is_positive() {
+        return;
+    }
+    let rounding = if clip.contains_rect(rect) { rounding * moved.scaling } else { 0.0 };
+    // A theme paints its gradient, a mesh, and then its colour over the same
+    // box: the corners are the second one's.
+    let same = |c: &Cover| (c.rect.min - shown.min).abs().max_elem() < 1.0 && (c.rect.max - shown.max).abs().max_elem() < 1.0;
+    if let Some(c) = found.iter_mut().find(|c| same(c)) {
+        *c = Cover { rect: c.rect.union(shown), rounding: c.rounding.max(rounding) };
+    } else if !found.iter().any(|c| c.rect.contains_rect(over)) {
+        found.push(Cover { rect: shown, rounding });
+    }
 }
 
 fn esc(s: &str) -> String {
@@ -266,33 +379,37 @@ impl EmbedView {
         vis.width() >= 2.0 && vis.height() >= 2.0
     }
 
-    /// Would `place` with these have anything to do?
-    pub fn misplaced(&self, rect: egui::Rect, clip: egui::Rect, ppp: f32, zoom: f32, rounding: f32) -> bool {
-        !self.visible || self.placed != Some(placement(rect, clip, ppp, zoom, rounding))
+    /// Does any of the player show at `spot`? (Only on Windows can something
+    /// be cut out of it: elsewhere it goes while anything is over it.)
+    pub fn shows(spot: &Spot) -> bool {
+        let seen = spot.rect.intersect(spot.clip);
+        Self::in_view(spot.rect, spot.clip) && if cfg!(windows) { !spot.over.iter().any(|c| c.rect.contains_rect(seen)) } else { spot.over.is_empty() }
     }
 
-    /// Put the player over `rect` with the box's `rounding` corners, showing
-    /// only the part inside `clip` (the chat's visible area). The webview
-    /// always keeps the box's full size and is cut off with a window region:
-    /// resizing it (and shifting the page inside to make up for it) lags
-    /// behind the scrolling chat.
-    pub fn place(&mut self, rect: egui::Rect, clip: egui::Rect, ppp: f32, zoom: f32, rounding: f32) {
-        if !Self::in_view(rect, clip) {
+    /// Would `place` with these have anything to do?
+    pub fn misplaced(&self, spot: &Spot, ppp: f32, zoom: f32) -> bool {
+        !self.visible || self.placed.as_ref() != Some(&placement(spot, ppp, zoom))
+    }
+
+    /// Put the player at `spot`. The webview always keeps the box's full size
+    /// and is cut off with a window region: resizing it (and shifting the page
+    /// inside to make up for it) lags behind the scrolling chat.
+    pub fn place(&mut self, spot: &Spot, ppp: f32, zoom: f32) {
+        if !Self::shows(spot) {
             return self.hide();
         }
-        let now = placement(rect, clip, ppp, zoom, rounding);
-        let (bounds, region, radius, zoom) = now;
-        let shape = |p: &Placed| (p.0[2], p.0[3], p.1, p.2);
-        if self.placed.as_ref().map(shape) != Some(shape(&now)) {
-            self.set_region([bounds[2], bounds[3]], region, radius, ppp / zoom);
+        let now = placement(spot, ppp, zoom);
+        let bounds = now.bounds;
+        if self.placed.as_ref().map(|p| &p.shape) != Some(&now.shape) {
+            self.set_region(&now.shape, ppp / zoom);
         }
-        if self.placed.map(|p| p.0) != Some(bounds) {
+        if self.placed.as_ref().map(|p| p.bounds) != Some(bounds) {
             let _ = self.view.set_bounds(wry::Rect {
                 position: PhysicalPosition::new(bounds[0], bounds[1]).into(),
                 size: PhysicalSize::new(bounds[2].max(1) as u32, bounds[3].max(1) as u32).into(),
             });
         }
-        if self.placed.map(|p| p.3) != Some(zoom) {
+        if self.placed.as_ref().map(|p| p.zoom) != Some(zoom) {
             let _ = self.view.zoom(f64::from(zoom));
         }
         self.placed = Some(now);
@@ -302,17 +419,18 @@ impl EmbedView {
         }
     }
 
-    /// Show only `region` (left, top, right, bottom in the webview's own
-    /// pixels; all of it with `None`) of the webview's `size` window, with
-    /// corners `radius` pixels round. (The box drawn under it has the same
-    /// corners, smoothed: the region's are a pixel rounder, so the box's
+    /// Show only `shape` of the webview's window (all of it with no region,
+    /// radius or holes). What's cut out isn't the webview's to click either:
+    /// the pointer reaches the menu there. (The box drawn under it has the
+    /// same corners, smoothed: the region's are a pixel rounder, so the box's
     /// edge is what shows.)
     #[cfg(windows)]
-    fn set_region(&self, size: [i32; 2], region: Option<[i32; 4]>, radius: i32, _scale: f32) {
-        use windows_sys::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, SetWindowRgn, RGN_AND};
+    fn set_region(&self, shape: &Shape, _scale: f32) {
+        use windows_sys::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, SetWindowRgn, RGN_AND, RGN_DIFF};
         use wry::WebViewExtWindows;
+        let Shape { size, region, radius, ref holes } = *shape;
         // SAFETY: the window is `self.view`'s own; Windows takes over the
-        // region handle, and the other one is deleted here.
+        // region handle, and the other ones are deleted here.
         unsafe {
             let rgn = if radius > 0 {
                 // (Its right and bottom edges are outside a round region: + 1.)
@@ -327,19 +445,26 @@ impl EmbedView {
             } else {
                 match region {
                     Some([l, t, r, b]) => CreateRectRgn(l, t, r, b),
+                    None if !holes.is_empty() => CreateRectRgn(0, 0, size[0], size[1]),
                     None => std::ptr::null_mut(),
                 }
             };
+            for &[l, t, r, b, radius] in holes {
+                let hole = if radius > 0 { CreateRoundRectRgn(l, t, r + 1, b + 1, 2 * radius, 2 * radius) } else { CreateRectRgn(l, t, r, b) };
+                CombineRgn(rgn, rgn, hole, RGN_DIFF);
+                DeleteObject(hole);
+            }
             SetWindowRgn(self.view.hwnd().0 as _, rgn, 1);
         }
     }
 
-    /// The webview's corners, `radius` pixels round (`scale` pixels to a
+    /// The webview's corners, `shape.radius` pixels round (`scale` pixels to a
     /// point). (Cutting it off at the chat's edges isn't done here yet.)
     #[cfg(target_os = "macos")]
-    fn set_region(&self, _size: [i32; 2], _region: Option<[i32; 4]>, radius: i32, scale: f32) {
+    fn set_region(&self, shape: &Shape, scale: f32) {
         use objc2::runtime::AnyObject;
         use wry::WebViewExtMacOS;
+        let radius = shape.radius;
         let view = self.view.webview();
         // SAFETY: plain NSView / CALayer property setters on the webview's
         // own view, on the main thread (where Chudcord's UI runs).
@@ -354,7 +479,7 @@ impl EmbedView {
     }
 
     #[cfg(not(any(windows, target_os = "macos")))]
-    fn set_region(&self, _size: [i32; 2], _region: Option<[i32; 4]>, _radius: i32, _scale: f32) {}
+    fn set_region(&self, _shape: &Shape, _scale: f32) {}
 }
 
 /// The hosts whose players open in Chudcord, as in Discord. An embed's video
@@ -521,6 +646,34 @@ mod tests {
         assert_eq!(geometry(rect, clip, 2.0), ([200, 100, 800, 450], Some([0, 200, 800, 450])));
         assert!(EmbedView::in_view(rect, clip));
         assert!(!EmbedView::in_view(rect, egui::Rect::from_min_max(egui::pos2(0.0, 300.0), egui::pos2(1000.0, 1000.0))));
+    }
+
+    #[test]
+    fn a_menu_is_cut_out_of_the_player() {
+        let ctx = egui::Context::default();
+        let seen = egui::Rect::from_min_size(egui::pos2(100.0, 100.0), egui::vec2(250.0, 440.0));
+        // Over the player's right edge, between its corners and off its middle.
+        let menu = egui::Rect::from_min_max(egui::pos2(290.0, 20.0), egui::pos2(500.0, 500.0));
+        let mut over = Vec::new();
+        for _frame in 0..3 {
+            let _ = ctx.run(Default::default(), |ctx| {
+                egui::Area::new(egui::Id::new("menu")).order(egui::Order::Foreground).fixed_pos(menu.min).constrain(false).show(ctx, |ui| {
+                    ui.expand_to_include_rect(menu);
+                    let shadow = egui::epaint::Shadow { offset: egui::vec2(0.0, 12.0), blur: 24.0, spread: 0.0, color: egui::Color32::BLACK };
+                    ui.painter().add(shadow.as_shape(menu, 8.0));
+                    ui.painter().rect_filled(menu, 8.0, egui::Color32::DARK_GRAY);
+                    ui.painter().rect_filled(menu.shrink(8.0), 4.0, egui::Color32::GRAY);
+                });
+                over = covers(ctx, egui::LayerId::background(), seen);
+            });
+        }
+        assert_eq!(over, [Cover { rect: menu, rounding: 8.0 }]);
+        let mut spot = Spot { rect: seen, clip: seen, rounding: 0.0, over };
+        assert_eq!(placement(&spot, 2.0, 1.0).shape.holes, [[380, -160, 800, 800, 16]]);
+        assert_eq!(EmbedView::shows(&spot), cfg!(windows));
+        // A dialog's backdrop covers all of it.
+        spot.over = vec![Cover { rect: seen.expand(50.0), rounding: 0.0 }];
+        assert!(!EmbedView::shows(&spot));
     }
 
     #[test]

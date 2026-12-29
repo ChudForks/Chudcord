@@ -538,17 +538,14 @@ impl Chudcord {
         self.embed_view.as_ref().is_some_and(|v| v.playing.is_some_and(|(k, _)| k == key)) ||self.embed_request.as_ref().is_some_and(|r| r.key == key)
     }
 
-    /// Tell the app where this frame's player box is (it moves the webview
-    /// there after the frame), and whether anything is drawn over it.
+    /// Tell the app where this frame's player box is, and in which layer (it
+    /// moves the webview there after the frame, around what's drawn over it).
     fn report_player(&self, ui: &Ui, key: crate::embed_view::Key, rect: Rect, rounding: f32) {
-        let on_top = [rect.center(), rect.left_top() + vec2(2.0, 2.0), rect.right_bottom() - vec2(2.0, 2.0)]
-            .iter()
-            .all(|p| !ui.clip_rect().contains(*p) || ui.ctx().layer_id_at(*p).map_or(true, |l| l == ui.layer_id()));
-        let place = crate::app::PlayerPlace { key, rect, clip: ui.clip_rect(), on_top, rounding, pass: ui.ctx().cumulative_pass_nr() };
+        let place = crate::app::PlayerPlace { key, rect, clip: ui.clip_rect(), layer: ui.layer_id(), rounding, pass: ui.ctx().cumulative_pass_nr() };
         let id = egui::Id::new("embed_view_place");
         // The same message can be in the search results and the chat: the box
         // that shows keeps the player from one scrolled out of view.
-        let seen = |p: &crate::app::PlayerPlace| p.on_top && crate::embed_view::EmbedView::in_view(p.rect, p.clip);
+        let seen = |p: &crate::app::PlayerPlace| crate::embed_view::EmbedView::in_view(p.rect, p.clip);
         let kept = ui.ctx().data(|d| d.get_temp::<crate::app::PlayerPlace>(id)).is_some_and(|p| p.pass == place.pass && p.key == key && seen(&p));
         if !kept || seen(&place) {
             ui.ctx().data_mut(|d| d.insert_temp(id, place));
