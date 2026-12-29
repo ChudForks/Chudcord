@@ -21,6 +21,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { donations } from "./lib/donations.js";
+import { publicParts, withPayPal } from "./lib/paypal.js";
 import { newestMessage } from "./lib/team-message.js";
 import { REPO, RELEASES_URL, REPO_URL, assetUrl, changelog, releases, stars } from "./lib/github.js";
 
@@ -50,8 +51,9 @@ const PAGES = [
   { id: "home", src: "home.html", path: "/", localized: true, title: "meta.homeTitle", description: "meta.homeDescription" },
   { id: "download", src: "download.html", path: "/download", localized: true, title: "meta.downloadTitle", description: "meta.downloadDescription" },
   { id: "donate", src: "donate.html", path: "/donate", localized: true, title: "donate.heading", description: "meta.donateDescription" },
+  { id: "donate-paypal", src: "donate-paypal.html", path: "/donate/paypal", localized: true, title: "donate.button", description: "donate.paypalLede" },
   { id: "legal", src: "terms.html", path: "/terms", title: "RustCord terms of use", description: "The terms for using rustcord.app and the RustCord downloads offered on it." },
-  { id: "legal", src: "privacy.html", path: "/privacy", title: "RustCord privacy notice", description: "What rustcord.app and the RustCord app collect, send and keep: no analytics, no cookies, no telemetry." },
+  { id: "legal", src: "privacy.html", path: "/privacy", title: "RustCord privacy notice", description: "What rustcord.app and the RustCord app collect, send and keep: no analytics, no tracking, no telemetry." },
   { id: "legal", src: "security.html", path: "/security", title: "RustCord security policy", description: "How to report a security problem in RustCord privately, and how to check that a download is genuine." },
   { id: "notfound", src: "404.html", path: "/404", title: "Page not found · RustCord", description: "This page doesn't exist on rustcord.app." },
 ];
@@ -266,26 +268,28 @@ async function loadData(offline) {
   return { releases: channels, stars: starCount.stars, verify: await verifyDetails(channels.stable), changelog: log };
 }
 
-// The donations, from Buy Me a Coffee when the build has its token. Otherwise, or when it
-// doesn't answer, the numbers the live site shows. Null without either: the pages then ask
-// for donations without any numbers. Never a reason for the build to fail.
+// The donations, from Buy Me a Coffee when the build has its token, and as `paypal` the ones the
+// live site has counted. Otherwise, or when one doesn't answer, the numbers the live site was
+// built with. Null without any: the pages then ask for donations without any numbers. Never a
+// reason for the build to fail.
 async function loadDonations(offline) {
   const config = JSON.parse(read(ROOT, "donations.json"));
   const previous = join(DIST, "donations.json");
   if (offline) return existsSync(previous) ? JSON.parse(readFileSync(previous, "utf8")) : null;
+  const live = (path) =>
+    fetch(`${SITE}${path}`, { signal: AbortSignal.timeout(10_000) })
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null);
+  const [built, counted] = await Promise.all([live("/donations.json"), live("/api/paypal")]);
+  const paypal = counted ?? built?.paypal;
   if (process.env.BMC_TOKEN) {
     try {
-      return await donations(process.env.BMC_TOKEN, config);
+      return publicParts({ ...(await donations(process.env.BMC_TOKEN, config)), paypal }, config);
     } catch (error) {
       console.log(`donations: ${error.message}, using the live site's`);
     }
   }
-  try {
-    const response = await fetch(`${SITE}/donations.json`, { signal: AbortSignal.timeout(10_000) });
-    return response.ok ? { ...(await response.json()), goal: config.goal } : null;
-  } catch {
-    return null;
-  }
+  return built && publicParts({ ...built, goal: config.goal, paypal }, config);
 }
 
 // The RustCord team's message: the one the Website workflow was started with (TEAM_MESSAGE),
@@ -446,6 +450,7 @@ async function main() {
   const offline = process.argv.includes("--offline");
   const [data, given, message] = await Promise.all([loadData(offline), loadDonations(offline), teamMessage(offline)]);
   const { all, problems } = loadMessages();
+  const everyone = given && withPayPal(given);
 
   rmSync(DIST, { recursive: true, force: true });
   mkdirSync(DIST, { recursive: true });
@@ -578,16 +583,17 @@ async function main() {
           alternates,
           verifyDetails: verifyLines(stable, data.verify),
           changelog: page.id === "home" ? changelogList(data.changelog, locale, messages, stable.tag) : "",
-          donateMeter: donateMeter(given, locale, messages),
-          donateNames: page.id === "donate" ? donateNames(given, locale, messages) : "",
-          donateNote: given && (given.names.length || !given.unnamed) ? `<p>${plain(messages["donate.names"])}</p>` : "",
+          donateMeter: donateMeter(everyone, locale, messages),
+          donateNames: page.id === "donate" ? donateNames(everyone, locale, messages) : "",
+          donateNote: everyone && (everyone.names.length || !everyone.unnamed) ? `<p>${plain(messages["donate.names"])}</p>` : "",
           armHidden: arm ? "" : " hidden",
           armNoteHidden: !arm && betaArm ? "" : " hidden",
           content: "",
         },
       };
       context.raw.content = render(template, context);
-      const html = render(layout, context);
+      // Every icon's link gets the file's version too, so a new icon is there at once.
+      const html = render(layout, context).replaceAll('"/icons.svg#', `"/icons.svg?v=${assets("/icons.svg")}#`);
 
       const out = page.path === "/" ? "index.html" : `${page.path.slice(1)}.html`;
       const target = join(DIST, locale.path, out);

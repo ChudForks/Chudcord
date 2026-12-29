@@ -32,16 +32,31 @@ pub struct ReleaseNotes {
 }
 
 pub const NOTES: ReleaseNotes = ReleaseNotes {
-    // (Being written: the version isn't raised yet, and the day is to be set
-    // when it is.)
     version: "0.5.3",
     date: (2026, 12, 29),
     sections: &[
+        // Chudcord's own.
         Section {
             kind: Kind::Fixed,
             changes: &[
                 ("No more blank window with the lid closed.", "Chudcord and its setup now show up over remote control apps like RustDesk while a laptop's lid is closed."),
                 ("Menus show in front of playing videos.", "Right-click menus and tooltips no longer hide behind a playing YouTube video, and it keeps playing under them."),
+            ],
+        },
+        // From RustCord 0.4.62 and 0.4.63.
+        Section {
+            kind: Kind::Improved,
+            changes: &[
+                ("A security update for your account.", "Chudcord writes to Discord like a browser, stays the same device after a restart, and asks for less."),
+                ("Calls and streams.", "Sound survives unplugging a headset, Push to Mute works in any app, and streams zoom with the mouse wheel."),
+                ("Missed messages, mentions and emoji.", "Messages missed while asleep appear, mentions work inside formatting, and emoji select like letters."),
+            ],
+        },
+        Section {
+            kind: Kind::New,
+            changes: &[
+                ("Notifications you can answer.", "Reply, react or mark as read right from a Windows notification, which shows the sender's picture too."),
+                ("More in the message box.", "/gif and /sticker search right there, and the PreviewMessage plugin shows a message before you send it."),
             ],
         },
     ],

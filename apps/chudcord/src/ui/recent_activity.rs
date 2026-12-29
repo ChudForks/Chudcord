@@ -301,7 +301,7 @@ impl Chudcord {
             unknown.dedup();
             self.recent.asked = Some(Instant::now());
             self.store.members_requested.extend(unknown.iter().map(|u| (gid, *u)));
-            self.backend.send(crate::backend::Command::RequestMembers { guild: gid, users: unknown });
+            self.backend.send(crate::backend::Command::RequestMembers { guild: gid, users: unknown, presences: false });
         }
     }
 

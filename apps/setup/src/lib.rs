@@ -246,6 +246,15 @@ pub fn unregister_uninstaller() {
     }
 }
 
+/// The name and icon Windows shows on Chudcord's notifications go (Chudcord
+/// writes them: apps/chudcord/src/tray/toast.rs).
+pub fn remove_from_notifications() {
+    // SAFETY: removes only the key Chudcord wrote under the user's hive.
+    unsafe {
+        let _ = RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from("Software\\Classes\\AppUserModelId\\Chudcord"));
+    }
+}
+
 /// Whether Chudcord keeps itself up to date (on unless turned off, in the
 /// installer or in Chudcord's Settings → About).
 pub fn auto_update() -> bool {
