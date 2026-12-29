@@ -11,13 +11,13 @@ use windows::core::{w, Interface, HSTRING, PCWSTR};
 use windows::Foundation::Numerics::Matrix3x2;
 use windows::Win32::Foundation::{BOOL, COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Direct2D::Common::{
-    D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_FIGURE_BEGIN_HOLLOW, D2D1_FIGURE_END_OPEN, D2D1_GRADIENT_STOP, D2D1_PIXEL_FORMAT, D2D_POINT_2F, D2D_RECT_F, D2D_SIZE_F, D2D_SIZE_U,
+    D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_FIGURE_BEGIN_HOLLOW, D2D1_FIGURE_END_OPEN, D2D1_GRADIENT_STOP, D2D1_PIXEL_FORMAT, D2D_POINT_2F, D2D_RECT_F, D2D_SIZE_F,
 };
 use windows::Win32::Graphics::Direct2D::{
-    D2D1CreateFactory, ID2D1Bitmap, ID2D1Brush, ID2D1DeviceContext5, ID2D1Factory, ID2D1HwndRenderTarget, ID2D1RenderTarget, ID2D1SolidColorBrush, ID2D1StrokeStyle, ID2D1SvgDocument,
+    D2D1CreateFactory, ID2D1Bitmap, ID2D1Brush, ID2D1DCRenderTarget, ID2D1DeviceContext5, ID2D1Factory, ID2D1RenderTarget, ID2D1SolidColorBrush, ID2D1StrokeStyle, ID2D1SvgDocument,
     D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR, D2D1_CAP_STYLE_ROUND, D2D1_COMPATIBLE_RENDER_TARGET_OPTIONS_NONE, D2D1_DRAW_TEXT_OPTIONS_NONE, D2D1_ELLIPSE,
-    D2D1_EXTEND_MODE_CLAMP, D2D1_FACTORY_TYPE_SINGLE_THREADED, D2D1_GAMMA_2_2, D2D1_HWND_RENDER_TARGET_PROPERTIES, D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES, D2D1_LINE_JOIN_ROUND,
-    D2D1_PRESENT_OPTIONS_NONE, D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES, D2D1_RENDER_TARGET_PROPERTIES, D2D1_RENDER_TARGET_TYPE_SOFTWARE, D2D1_ROUNDED_RECT, D2D1_STROKE_STYLE_PROPERTIES,
+    D2D1_EXTEND_MODE_CLAMP, D2D1_FACTORY_TYPE_SINGLE_THREADED, D2D1_GAMMA_2_2, D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES, D2D1_LINE_JOIN_ROUND,
+    D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES, D2D1_RENDER_TARGET_PROPERTIES, D2D1_RENDER_TARGET_TYPE_SOFTWARE, D2D1_ROUNDED_RECT, D2D1_STROKE_STYLE_PROPERTIES,
 };
 use windows::Win32::Graphics::DirectWrite::{
     DWriteCreateFactory, IDWriteFactory, IDWriteFactory5, IDWriteFontCollection, IDWriteTextFormat, IDWriteTextLayout, DWRITE_FACTORY_TYPE_SHARED, DWRITE_FONT_STRETCH_NORMAL,
@@ -26,7 +26,7 @@ use windows::Win32::Graphics::DirectWrite::{
 };
 use windows::Win32::Graphics::Dwm::{DwmExtendFrameIntoClientArea, DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
 use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
-use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, GetMonitorInfoW, InvalidateRect, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST, PAINTSTRUCT};
+use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, GetMonitorInfoW, InvalidateRect, MonitorFromPoint, HDC, MONITORINFO, MONITOR_DEFAULTTONEAREST, PAINTSTRUCT};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::{MARGINS, WM_MOUSELEAVE};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
@@ -36,7 +36,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetCursorPos, GetMessageW, GetWindowLongPtrW, KillTimer, LoadCursorW, LoadIconW, PostQuitMessage, RegisterClassExW, SetCursor,
     SetTimer, SetWindowLongPtrW, SetWindowPos, ShowWindow, TranslateMessage, CW_USEDEFAULT, GWLP_USERDATA, HTCAPTION, HTCLIENT, IDC_ARROW, IDC_HAND, MSG, SWP_NOACTIVATE, SWP_NOZORDER, SW_MINIMIZE,
     SW_SHOWDEFAULT, WM_CLOSE, WM_DESTROY, WM_DPICHANGED, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCACTIVATE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCMOUSEMOVE, WM_PAINT,
-    WM_SETCURSOR, WM_SIZE, WM_TIMER, WNDCLASSEXW, WS_CAPTION, WS_MINIMIZEBOX, WS_OVERLAPPED, WS_SYSMENU,
+    WM_SETCURSOR, WM_TIMER, WNDCLASSEXW, WS_CAPTION, WS_MINIMIZEBOX, WS_OVERLAPPED, WS_SYSMENU,
 };
 
 use crate::APP;
@@ -198,7 +198,7 @@ pub fn run(page: Page, handler: &mut dyn Handler) -> (i32, Vec<bool>) {
     let Some(res) = Resources::new() else {
         return (CANCEL, fallback);
     };
-    let state = State { view: RefCell::new(View::new(page)), res, handler: RefCell::new(handler), busy: Cell::new(false), closed_with: Cell::new(CANCEL) };
+    let state = State { view: RefCell::new(View::new(page)), res, handler: RefCell::new(handler), busy: Cell::new(false), stalled: Cell::new(false), closed_with: Cell::new(CANCEL) };
     // SAFETY: the window only uses `state` while it exists, and it is
     // destroyed before this function returns (the message loop below ends
     // with it).
@@ -440,6 +440,8 @@ struct State<'a> {
     /// A handler is running (it may have a window of its own open, during
     /// which this one keeps getting messages): don't start another.
     busy: Cell<bool>,
+    /// The last paint drew nothing: it is tried again more slowly.
+    stalled: Cell<bool>,
     closed_with: Cell<i32>,
 }
 
@@ -654,11 +656,23 @@ unsafe extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, 
         WM_ERASEBKGND => return LRESULT(1),
         WM_PAINT => {
             let mut ps = PAINTSTRUCT::default();
-            BeginPaint(hwnd, &mut ps);
-            let moving = paint(state, hwnd);
+            let dc = BeginPaint(hwnd, &mut ps);
+            let painted = paint(state, hwnd, dc);
             let _ = EndPaint(hwnd, &ps);
-            if !moving {
-                let _ = KillTimer(hwnd, ANIMATION_TIMER);
+            match painted {
+                Some(true) if state.stalled.replace(false) => {
+                    SetTimer(hwnd, ANIMATION_TIMER, 15, None);
+                }
+                Some(true) => {}
+                Some(false) => {
+                    state.stalled.set(false);
+                    let _ = KillTimer(hwnd, ANIMATION_TIMER);
+                }
+                // Nothing drawn: again in a moment, never an empty window for good.
+                None => {
+                    state.stalled.set(true);
+                    SetTimer(hwnd, ANIMATION_TIMER, 250, None);
+                }
             }
             return LRESULT(0);
         }
@@ -673,13 +687,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, 
             }
             return LRESULT(0);
         }
-        WM_SIZE => {
-            if let Some(target) = state.res.target.borrow().as_ref() {
-                let size = D2D_SIZE_U { width: (lparam.0 & 0xffff) as u32, height: ((lparam.0 >> 16) & 0xffff) as u32 };
-                let _ = target.Resize(&size);
-            }
-            return LRESULT(0);
-        }
+
         WM_DPICHANGED => {
             let new_dpi = (wparam.0 & 0xffff) as f32;
             state.view.borrow_mut().dpi = new_dpi;
@@ -786,7 +794,7 @@ struct Resources {
     round_stroke: Option<ID2D1StrokeStyle>,
     /// What depends on the window: made at the first paint, again after
     /// the graphics device is lost.
-    target: RefCell<Option<ID2D1HwndRenderTarget>>,
+    target: RefCell<Option<ID2D1DCRenderTarget>>,
     brush: RefCell<Option<ID2D1SolidColorBrush>>,
     /// The background with its glows, drawn once (they cost the most to draw).
     background: RefCell<Option<ID2D1Bitmap>>,
@@ -930,15 +938,20 @@ unsafe fn built_in_fonts(dwrite: &IDWriteFactory) -> Option<(IDWriteFontCollecti
     Some((collection, String::from_utf16_lossy(&buf[..len])))
 }
 
-/// Draw the window; true while something is still moving.
-fn paint(state: &State, hwnd: HWND) -> bool {
+/// Draw the window into `dc`; true while something is still moving, None if
+/// nothing could be drawn.
+///
+/// Through GDI, as Windows' own windows are drawn, and not straight to the
+/// screen: Direct2D shows nothing in a window while no screen is on (a laptop
+/// with its lid closed, used over RustDesk).
+fn paint(state: &State, hwnd: HWND, dc: HDC) -> Option<bool> {
     let res = &state.res;
     let dpi = state.view.borrow().dpi;
     // SAFETY: Direct2D calls on this window's render target.
     unsafe {
+        let mut rc = RECT::default();
+        let _ = windows::Win32::UI::WindowsAndMessaging::GetClientRect(hwnd, &mut rc);
         if res.target.borrow().is_none() {
-            let mut rc = RECT::default();
-            let _ = windows::Win32::UI::WindowsAndMessaging::GetClientRect(hwnd, &mut rc);
             let props = D2D1_RENDER_TARGET_PROPERTIES {
                 r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE,
                 pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED },
@@ -946,14 +959,7 @@ fn paint(state: &State, hwnd: HWND) -> bool {
                 dpiY: dpi,
                 ..Default::default()
             };
-            let hwnd_props = D2D1_HWND_RENDER_TARGET_PROPERTIES {
-                hwnd,
-                pixelSize: D2D_SIZE_U { width: (rc.right - rc.left) as u32, height: (rc.bottom - rc.top) as u32 },
-                presentOptions: D2D1_PRESENT_OPTIONS_NONE,
-            };
-            let Ok(target) = res.d2d.CreateHwndRenderTarget(&props, &hwnd_props) else {
-                return false;
-            };
+            let target = res.d2d.CreateDCRenderTarget(&props).ok()?;
             *res.brush.borrow_mut() = target.CreateSolidColorBrush(&color(0, 1.0), None).ok();
             *res.target.borrow_mut() = Some(target);
             *res.logo.borrow_mut() = None;
@@ -961,9 +967,8 @@ fn paint(state: &State, hwnd: HWND) -> bool {
         }
         let target = res.target.borrow().clone();
         let brush = res.brush.borrow().clone();
-        let (Some(target), Some(brush)) = (target, brush) else {
-            return false;
-        };
+        let (target, brush) = (target?, brush?);
+        target.BindDC(dc, &rc).ok()?;
         target.BeginDraw();
         target.SetTransform(&Matrix3x2::identity());
         let mut painter = Painter { res, rt: target.clone().into(), brush, alpha: 1.0, center: false };
@@ -972,16 +977,14 @@ fn paint(state: &State, hwnd: HWND) -> bool {
             draw(&mut painter, &mut view)
         };
         if target.EndDraw(None, None).is_err() {
-            // The graphics device went away (driver update, remote desktop):
-            // start over at the next paint.
+            // The graphics device went away: start over at the next paint.
             *res.target.borrow_mut() = None;
             *res.brush.borrow_mut() = None;
             *res.logo.borrow_mut() = None;
             *res.background.borrow_mut() = None;
-            let _ = InvalidateRect(hwnd, None, false);
-            return true;
+            return None;
         }
-        moving
+        Some(moving)
     }
 }
 

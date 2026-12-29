@@ -10,18 +10,22 @@
 //! [`Surface`] of its own. Nothing here is for more than one thread.
 #![cfg(windows)]
 
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::atomic::Ordering::Relaxed;
+use std::time::{Duration, Instant};
 
 use egui::epaint::{GpuShape, ImageDelta, Primitive, TextureAtlas, Vertex, VideoColors, VideoFormat, VideoImage};
 use egui::{ClippedPrimitive, ImageData, TextureFilter, TextureId, TextureOptions, TextureWrapMode};
 use egui_glow::painter::{TextGray, CPU_SHAPES, PAINTED, TEXT_LCD};
 use windows::core::{s, Interface, PCSTR};
-use windows::Win32::Foundation::{HMODULE, HWND, RECT};
+use windows::Win32::Foundation::{DXGI_STATUS_OCCLUDED, HMODULE, HWND, RECT};
 use windows::Win32::Graphics::Direct3D::{D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D_DRIVER_TYPE_HARDWARE, D3D_FEATURE_LEVEL, D3D_FEATURE_LEVEL_10_0, D3D_FEATURE_LEVEL_10_1, D3D_FEATURE_LEVEL_11_0};
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
 use windows::Win32::Graphics::Dxgi::*;
+use windows::Win32::Graphics::Gdi::{GetDC, ReleaseDC, SetDIBitsToDevice, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS};
+use windows::Win32::UI::WindowsAndMessaging::IsIconic;
 
 pub use windows::core::{Error, Result};
 
@@ -140,7 +144,27 @@ impl Device {
             // Alt+Enter and full screen are Chudcord's own.
             self.factory.MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER | DXGI_MWA_NO_WINDOW_CHANGES)?;
         }
-        Ok(Surface { device: self.clone(), swap_chain: made(swap_chain)?, target: [None], size })
+        Ok(Surface { device: self.clone(), window, swap_chain: made(swap_chain)?, target: [None], size, screenless: Cell::new(false), copy: RefCell::new(None) })
+    }
+
+    /// A texture of `size` the processor can read, to copy a picture into.
+    fn readable(&self, size: [u32; 2]) -> Result<ID3D11Texture2D> {
+        let desc = D3D11_TEXTURE2D_DESC {
+            Width: size[0],
+            Height: size[1],
+            MipLevels: 1,
+            ArraySize: 1,
+            Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+            SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+            Usage: D3D11_USAGE_STAGING,
+            BindFlags: 0,
+            CPUAccessFlags: D3D11_CPU_ACCESS_READ.0 as u32,
+            MiscFlags: 0,
+        };
+        let mut texture = None;
+        // SAFETY: `desc` and `texture` outlive the call.
+        unsafe { self.device.CreateTexture2D(&desc, None, Some(&mut texture))? };
+        made(texture)
     }
 }
 
@@ -152,11 +176,30 @@ fn made<T>(it: Option<T>) -> Result<T> {
 /// One window's picture.
 pub struct Surface {
     device: Device,
+    window: HWND,
     swap_chain: IDXGISwapChain,
     /// Its picture as something to draw on, once drawn at its present size.
     target: [Option<ID3D11RenderTargetView>; 1],
     size: [u32; 2],
+    /// No screen is on: Windows takes frames and shows none of them, also to
+    /// someone looking on from another computer (a laptop with its lid closed,
+    /// used over RustDesk). They are copied into the window instead, as
+    /// programs that don't use the graphics card draw theirs.
+    screenless: Cell<bool>,
+    /// What they are copied through, only while that lasts.
+    copy: RefCell<Option<Copy>>,
 }
+
+struct Copy {
+    picture: ID3D11Texture2D,
+    size: [u32; 2],
+    /// When the last frame was copied.
+    at: Option<Instant>,
+}
+
+/// Frames copied into a window are at least this far apart: nothing waits for
+/// a screen then, and each of them comes back from the card.
+const COPIES: Duration = Duration::from_millis(33);
 
 /// What became of a frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -205,9 +248,28 @@ impl Surface {
 
     /// Shows what was drawn, once the screen is ready for it.
     pub fn present(&self) -> Presented {
+        if self.screenless.get() {
+            // (Asked without giving the frame away: it may be needed here.)
+            // SAFETY: a plain call on a live interface.
+            if unsafe { self.swap_chain.Present(0, DXGI_PRESENT_TEST) } == DXGI_STATUS_OCCLUDED {
+                self.copy_into_window();
+                return Presented::Shown;
+            }
+            log::info!("a screen is on again: frames go to it");
+            self.screenless.set(false);
+            *self.copy.borrow_mut() = None;
+        }
         // SAFETY: a plain call on a live interface.
         let result = unsafe { self.swap_chain.Present(1, DXGI_PRESENT(0)) };
         match result {
+            // (A minimized window has nothing to show either.)
+            // SAFETY: a plain call, for a window that may be gone.
+            DXGI_STATUS_OCCLUDED if !unsafe { IsIconic(self.window) }.as_bool() => {
+                log::info!("no screen is on: frames are copied into the window");
+                self.screenless.set(true);
+                self.copy_into_window();
+                Presented::Shown
+            }
             DXGI_ERROR_DEVICE_REMOVED | DXGI_ERROR_DEVICE_RESET | DXGI_ERROR_DEVICE_HUNG | DXGI_ERROR_DRIVER_INTERNAL_ERROR => {
                 // SAFETY: as above.
                 let why = unsafe { self.device.device.GetDeviceRemovedReason() };
@@ -221,6 +283,60 @@ impl Surface {
                 Presented::Shown
             }
         }
+    }
+
+    /// Copies what was drawn into the window through GDI.
+    fn copy_into_window(&self) {
+        let mut copy = self.copy.borrow_mut();
+        if copy.as_ref().is_none_or(|copy| copy.size != self.size) {
+            let at = copy.take().and_then(|copy| copy.at);
+            match self.device.readable(self.size) {
+                Ok(picture) => *copy = Some(Copy { picture, size: self.size, at }),
+                Err(e) => return log::warn!("couldn't copy a frame into the window: {e}"),
+            }
+        }
+        let Some(copy) = copy.as_mut() else { return };
+        // (As waiting for a screen holds up the next frame otherwise.)
+        if let Some(early) = copy.at.and_then(|at| COPIES.checked_sub(at.elapsed())) {
+            std::thread::sleep(early);
+        }
+        let context = &self.device.context;
+        let [width, height] = self.size;
+        let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
+        // SAFETY: the copy is as big as the window's picture, and mapped it
+        // has `RowPitch` bytes for each of its rows until it is unmapped: the
+        // bitmap `info` tells of. A window that is gone has no device context.
+        let copied = unsafe {
+            (|| {
+                let picture: ID3D11Texture2D = self.swap_chain.GetBuffer(0)?;
+                context.CopyResource(&copy.picture, &picture);
+                context.Map(&copy.picture, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?;
+                let info = BITMAPINFO {
+                    bmiHeader: BITMAPINFOHEADER {
+                        biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                        biWidth: (mapped.RowPitch / 4) as i32,
+                        // (Top row first.)
+                        biHeight: -(height as i32),
+                        biPlanes: 1,
+                        biBitCount: 32,
+                        biCompression: BI_RGB.0,
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                };
+                let dc = GetDC(self.window);
+                if !dc.is_invalid() {
+                    SetDIBitsToDevice(dc, 0, 0, width, height, 0, 0, 0, height, mapped.pData, &info, DIB_RGB_COLORS);
+                    ReleaseDC(self.window, dc);
+                }
+                context.Unmap(&copy.picture, 0);
+                Result::Ok(())
+            })()
+        };
+        if let Err(e) = copied {
+            log::warn!("couldn't copy a frame into the window: {e}");
+        }
+        copy.at = Some(Instant::now());
     }
 
     /// Lets go of the window's picture, which can't be replaced or freed while
@@ -805,26 +921,12 @@ impl Painter {
     pub fn read(&self, surface: &Surface) -> Result<egui::ColorImage> {
         let context = &self.device.context;
         let [w, h] = surface.size.map(|side| side as usize);
-        let desc = D3D11_TEXTURE2D_DESC {
-            Width: w as u32,
-            Height: h as u32,
-            MipLevels: 1,
-            ArraySize: 1,
-            Format: DXGI_FORMAT_B8G8R8A8_UNORM,
-            SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
-            Usage: D3D11_USAGE_STAGING,
-            BindFlags: 0,
-            CPUAccessFlags: D3D11_CPU_ACCESS_READ.0 as u32,
-            MiscFlags: 0,
-        };
-        let mut copy = None;
+        let copy = self.device.readable(surface.size)?;
         let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
         let mut pixels = Vec::with_capacity(w * h);
         // SAFETY: the copy is as big as the window's picture, and mapped it
         // has `RowPitch` bytes for each of its rows until it is unmapped.
         unsafe {
-            self.device.device.CreateTexture2D(&desc, None, Some(&mut copy))?;
-            let copy = made(copy)?;
             let picture: ID3D11Texture2D = surface.swap_chain.GetBuffer(0)?;
             context.CopyResource(&copy, &picture);
             context.Map(&copy, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?;
