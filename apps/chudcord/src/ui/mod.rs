@@ -3572,7 +3572,7 @@ mod acronym_tests {
     fn acronyms_are_discords() {
         use super::acronym;
         assert_eq!(acronym("Rust Lounge"), "RL");
-        assert_eq!(acronym("Chudcord Testing Branch V2"), "RTBV");
+        assert_eq!(acronym("Chudcord Testing Branch V2"), "CTBV");
         assert_eq!(acronym("Ferris's Café"), "FCé");
         assert_eq!(acronym("🦀 Crab Rave"), "🦀CR");
         assert_eq!(acronym("my-cool_server"), "m-c");
