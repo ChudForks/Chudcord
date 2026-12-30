@@ -123,7 +123,7 @@ fn show(ctx: &egui::Context, t: &Theme, notes: &ReleaseNotes) -> bool {
                 banner(ui, t, notes.version);
                 for section in notes.sections {
                     ui.add_space(24.0);
-                    heading(ui, t, section.kind);
+                    heading(ui, t, section.kind, tr(section.from));
                     for (what, about) in section.changes {
                         ui.add_space(8.0);
                         change(ui, t, tr(what), &with_keys(if about.is_empty() { about } else { tr(about) }, super::shortcuts::MAC));
@@ -166,8 +166,9 @@ fn banner(ui: &mut Ui, t: &Theme, version: &str) {
 }
 
 /// Discord's section heading: upper case, in its kind's colour, with a line
-/// of it to the right edge.
-fn heading(ui: &mut Ui, t: &Theme, kind: Kind) {
+/// of it to the right edge. `from` says where the changes under it are from,
+/// when that isn't this version.
+fn heading(ui: &mut Ui, t: &Theme, kind: Kind, from: &str) {
     let (label, color) = match kind {
         Kind::New => (tr("New"), t.toast.positive),
         Kind::Improved => (tr("Improved"), t.brand_shade(t.controls.brand_text)),
@@ -175,8 +176,13 @@ fn heading(ui: &mut Ui, t: &Theme, kind: Kind) {
     };
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::hover());
     let text = ui.painter().layout_no_wrap(label.to_uppercase(), bold_font(16.0), color);
-    let line = r.left() + text.size().x + 4.0;
+    let mut line = r.left() + text.size().x + 4.0;
     ui.painter().galley(pos2(r.left(), r.center().y - text.size().y / 2.0), text, color);
+    if !from.is_empty() {
+        let text = ui.painter().layout_no_wrap(from.to_owned(), crate::style::medium(14.0), t.text_muted);
+        ui.painter().galley(pos2(line + 2.0, r.center().y - text.size().y / 2.0), text.clone(), t.text_muted);
+        line += 2.0 + text.size().x + 8.0;
+    }
     ui.painter().rect_filled(Rect::from_min_max(pos2(line, r.center().y - 0.5), pos2(r.right(), r.center().y + 0.5)), 0.0, color.gamma_multiply(0.6));
 }
 

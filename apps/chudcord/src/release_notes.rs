@@ -19,6 +19,9 @@ pub enum Kind {
 
 pub struct Section {
     pub kind: Kind,
+    /// Where they are from, said after the heading: a version before this one
+    /// that few people got. Empty for this version's own.
+    pub from: &'static str,
     /// Each change: what it is, and a sentence about it.
     pub changes: &'static [(&'static str, &'static str)],
 }
@@ -32,20 +35,29 @@ pub struct ReleaseNotes {
 }
 
 pub const NOTES: ReleaseNotes = ReleaseNotes {
-    version: "0.5.3",
+    version: "0.5.4",
     date: (2026, 12, 29),
     sections: &[
-        // Chudcord's own.
         Section {
             kind: Kind::Fixed,
+            from: "",
+            changes: &[
+                ("No more crash while streaming.", "Chudcord could close in the middle of a stream when an NVIDIA graphics card's video encoder gave out."),
+                ("Calm while your monitor sleeps.", "Chudcord switched its way of drawing many times a second while the screen was off. It no longer does."),
+            ],
+        },
+        // (0.5.3 was out for a few hours only.)
+        Section {
+            kind: Kind::Fixed,
+            from: "from 0.5.3",
             changes: &[
                 ("No more blank window with the lid closed.", "Chudcord and its setup now show up over remote control apps like RustDesk while a laptop's lid is closed."),
                 ("Menus show in front of playing videos.", "Right-click menus and tooltips no longer hide behind a playing YouTube video, and it keeps playing under them."),
             ],
         },
-        // From RustCord 0.4.62 and 0.4.63.
         Section {
             kind: Kind::Improved,
+            from: "from 0.5.3, by RustCord",
             changes: &[
                 ("A security update for your account.", "Chudcord writes to Discord like a browser, stays the same device after a restart, and asks for less."),
                 ("Calls and streams.", "Sound survives unplugging a headset, Push to Mute works in any app, and streams zoom with the mouse wheel."),
@@ -54,6 +66,7 @@ pub const NOTES: ReleaseNotes = ReleaseNotes {
         },
         Section {
             kind: Kind::New,
+            from: "from 0.5.3, by RustCord",
             changes: &[
                 ("Notifications you can answer.", "Reply, react or mark as read right from a Windows notification, which shows the sender's picture too."),
                 ("More in the message box.", "/gif and /sticker search right there, and the PreviewMessage plugin shows a message before you send it."),
@@ -77,7 +90,8 @@ mod tests {
     #[test]
     fn they_stay_short() {
         let changes = || NOTES.sections.iter().flat_map(|s| s.changes);
-        assert!((1..=7).contains(&changes().count()), "only the most important changes");
+        let own = NOTES.sections.iter().filter(|s| s.from.is_empty()).flat_map(|s| s.changes).count();
+        assert!((1..=7).contains(&own) && changes().count() <= 10, "only the most important changes");
         for (what, about) in changes() {
             assert!(!what.is_empty() && what.len() <= 50, "{what}");
             assert!(about.len() <= 120, "{about}");
