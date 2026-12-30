@@ -36,7 +36,7 @@ pub struct ReleaseNotes {
 
 pub const NOTES: ReleaseNotes = ReleaseNotes {
     version: "0.5.4",
-    date: (2026, 12, 29),
+    date: (2026, 12, 30),
     sections: &[
         Section {
             kind: Kind::Fixed,
