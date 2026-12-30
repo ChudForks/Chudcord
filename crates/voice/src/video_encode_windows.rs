@@ -32,8 +32,14 @@ pub(crate) const ENGINE: Engine = Engine::MediaFoundationHardware;
 
 const UNAVAILABLE: &str = "Windows hardware video encoding is unavailable";
 const FAILED: &str = "Windows hardware video encoding failed";
+const STALLED: &str = "Windows hardware video encoding took too long";
 /// One encoded picture exceeded `Config::max_bytes`; the encoder itself is fine.
 pub(crate) const OVERSIZED: &str = "Encoded screen frame exceeds the sharing limit";
+
+/// How long an encoder that is let go may take to finish the pictures inside it.
+const PATIENCE: Duration = Duration::from_secs(1);
+/// Nothing heard from it for this long after the last of them: its threads are done.
+const QUIET: Duration = Duration::from_millis(50);
 
 struct Runtime(PhantomData<Rc<()>>);
 
@@ -67,12 +73,17 @@ pub(crate) struct Encoder {
     transform: IMFTransform,
     events: IMFMediaEventGenerator,
     codec: ICodecAPI,
-    _activate: Activated,
-    _runtime: Runtime,
+    // (Always there, except for an encoder that is left as it is: see `drop`.)
+    activate: Option<Activated>,
+    runtime: Option<Runtime>,
     frame: i64,
     duration: i64,
     need_input: usize,
     have_output: usize,
+    /// Pictures it was given and hasn't told of since.
+    inside: usize,
+    /// When it last told of anything.
+    heard: Instant,
     provides_samples: bool,
     max_bytes: usize,
     max_buffer_bytes: usize,
@@ -176,14 +187,16 @@ impl Encoder {
                 transform,
                 events,
                 codec,
-                _activate: activate,
-                _runtime: runtime,
+                activate: Some(activate),
+                runtime: Some(runtime),
                 frame: 0,
                 duration: 10_000_000 / i64::from(config.fps),
                 max_bytes: config.max_bytes,
                 max_buffer_bytes,
                 need_input: 0,
                 have_output: 0,
+                inside: 0,
+                heard: Instant::now(),
                 provides_samples,
             })
         }
@@ -205,6 +218,18 @@ impl Encoder {
         force_keyframe: bool,
         fill: impl FnOnce(&mut [u8]) -> Result<(), &'static str>,
     ) -> Result<(Vec<u8>, bool), &'static str> {
+        self.give(length, force_keyframe, fill)?;
+        self.wait_for_output()?;
+        self.take_output()
+    }
+
+    /// Give the encoder a picture, which it then works on by itself.
+    fn give(
+        &mut self,
+        length: usize,
+        force_keyframe: bool,
+        fill: impl FnOnce(&mut [u8]) -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
         self.wait_for_input()?;
         if force_keyframe {
             // SAFETY: Codec control is called on the owning worker before this input sample.
@@ -249,8 +274,8 @@ impl Encoder {
                 .ProcessInput(0, &sample, 0)
                 .map_err(|_| FAILED)?;
         }
-        self.wait_for_output()?;
-        self.take_output()
+        self.inside += 1;
+        Ok(())
     }
 
     fn wait_for_input(&mut self) -> Result<(), &'static str> {
@@ -266,25 +291,33 @@ impl Encoder {
     }
 
     fn wait_until(&mut self, ready: impl Fn(&Self) -> bool) -> Result<(), &'static str> {
-        let deadline = Instant::now() + Duration::from_millis(250);
+        self.wait_at_most(Duration::from_millis(250), ready)
+    }
+
+    fn wait_at_most(&mut self, time: Duration, ready: impl Fn(&Self) -> bool) -> Result<(), &'static str> {
+        let deadline = Instant::now() + time;
         while !ready(self) {
             // SAFETY: Event polling stays on the worker that owns this MFT.
             let event = unsafe { self.events.GetEvent(MF_EVENT_FLAG_NO_WAIT) };
             match event {
                 Ok(event) => unsafe {
+                    self.heard = Instant::now();
                     if event.GetStatus().map_err(|_| FAILED)?.is_err() {
                         return Err(FAILED);
                     }
                     match event.GetType().map_err(|_| FAILED)? as i32 {
                         kind if kind == METransformNeedInput.0 => self.need_input += 1,
-                        kind if kind == METransformHaveOutput.0 => self.have_output += 1,
+                        kind if kind == METransformHaveOutput.0 => {
+                            self.have_output += 1;
+                            self.inside = self.inside.saturating_sub(1);
+                        }
                         kind if kind == MEError.0 => return Err(FAILED),
                         _ => {}
                     }
                 },
                 Err(error) if error.code() == MF_E_NO_EVENTS_AVAILABLE => {
                     if Instant::now() >= deadline {
-                        return Err(FAILED);
+                        return Err(STALLED);
                     }
                     std::thread::sleep(Duration::from_millis(1));
                 }
@@ -341,15 +374,47 @@ fn output_buffer_size(info: &MFT_OUTPUT_STREAM_INFO, limit: usize) -> Result<u32
     Ok(info.cbSize)
 }
 
+impl Encoder {
+    /// Take out the pictures still inside, until the driver's threads have nothing left to do.
+    /// Whether they have.
+    fn finish(&mut self) -> bool {
+        let deadline = Instant::now() + PATIENCE;
+        loop {
+            // (Some go on with the next picture only once the one before is taken.)
+            while self.have_output != 0 {
+                self.have_output -= 1;
+                let _ = self.take_output();
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            let idle = |encoder: &Self| encoder.inside == 0 && encoder.heard.elapsed() >= QUIET;
+            match self.wait_at_most(left, |encoder| encoder.have_output != 0 || idle(encoder)) {
+                Ok(()) if self.have_output == 0 => return true,
+                Ok(()) => {}
+                Err(_) => return false,
+            }
+        }
+    }
+}
+
 impl Drop for Encoder {
     fn drop(&mut self) {
-        // SAFETY: Stop immediately; unsent video is disposable and flushing avoids blocking teardown.
+        // The driver works on a picture with threads of its own. NVIDIA's encoder that is shut
+        // down before they are done crashes in them, and Chudcord with it: they come first, and
+        // one that is stuck stays as it is, with what it holds, until Chudcord ends.
+        if !self.finish() {
+            log::warn!("the graphics card's video encoder is stuck: left as it is");
+            std::mem::forget((self.transform.clone(), self.activate.take(), self.runtime.take()));
+            return;
+        }
+        // SAFETY: Nothing is inside any more; the encoder's owning worker shuts it down.
         unsafe {
             let _ = self.transform.ProcessMessage(MFT_MESSAGE_COMMAND_FLUSH, 0);
             let _ = self
                 .transform
                 .ProcessMessage(MFT_MESSAGE_NOTIFY_END_STREAMING, 0);
         }
+        // (Then its fields go in their order: the encoder, its activation, and Media
+        // Foundation last.)
     }
 }
 
@@ -448,6 +513,56 @@ fn sample_bytes(sample: &IMFSample, max_bytes: usize) -> Result<Vec<u8>, &'stati
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An encoder that failed is let go with a picture still inside it, which the graphics
+    /// driver's own threads are working on. Several at once are slow enough for that: without
+    /// `finish`, this crashed every time on an NVIDIA card. (Nothing to test where no graphics
+    /// card encodes H.264.)
+    #[test]
+    fn encoders_let_go_at_work_harm_nothing() {
+        let (width, height) = (3840_u32, 2160_u32);
+        let config = Config { width, height, fps: 60, bit_rate: 20_000_000, max_bytes: 4 << 20, keyframe_interval: 60 };
+        let length = (width * height) as usize * 3 / 2;
+        // (`ROUNDS=100` for a long run.)
+        let rounds: usize = std::env::var("ROUNDS").ok().and_then(|n| n.parse().ok()).unwrap_or(2);
+        let several: Vec<_> = (0..6_usize)
+            .map(|worker| {
+                std::thread::spawn(move || {
+                    let picture: Vec<u8> = (0..length).map(|i| (i as u32).wrapping_mul(2_654_435_761).rotate_left(worker as u32) as u8).collect();
+                    let fill = |to: &mut [u8]| {
+                        to.copy_from_slice(&picture);
+                        Ok(())
+                    };
+                    let (mut let_go, mut finished) = (0, 0);
+                    for round in 0..rounds {
+                        let Ok(mut encoder) = Encoder::new(config) else { continue };
+                        for _ in 0..(round + worker) % 3 {
+                            let _ = encoder.encode_with(length, false, fill);
+                        }
+                        if encoder.give(length, round % 2 == 0, fill).is_err() {
+                            continue;
+                        }
+                        std::thread::sleep(Duration::from_millis((round * 7 % 30) as u64));
+                        let_go += 1;
+                        // One that never finishes is left as it is.
+                        if worker == 0 && round == 0 {
+                            encoder.inside += 1;
+                            assert!(!encoder.finish());
+                        } else if round % 2 == 0 {
+                            finished += usize::from(encoder.finish());
+                        }
+                        drop(encoder);
+                    }
+                    (let_go, finished)
+                })
+            })
+            .collect();
+        let done: Vec<_> = several.into_iter().map(|t| t.join().unwrap()).collect();
+        // (What still ran then has ended.)
+        std::thread::sleep(Duration::from_secs(1));
+        eprintln!("let go at work, and seen to finish: {done:?}");
+    }
+
     #[test]
     fn larger_native_buffer_does_not_relax_encoded_sample_limit() {
         let _runtime = Runtime::open().unwrap();

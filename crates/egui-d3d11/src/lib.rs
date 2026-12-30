@@ -248,19 +248,29 @@ impl Surface {
 
     /// Shows what was drawn, once the screen is ready for it.
     pub fn present(&self) -> Presented {
-        if self.screenless.get() {
-            // (Asked without giving the frame away: it may be needed here.)
-            // SAFETY: a plain call on a live interface.
-            if unsafe { self.swap_chain.Present(0, DXGI_PRESENT_TEST) } == DXGI_STATUS_OCCLUDED {
-                self.copy_into_window();
+        // SAFETY: a plain call on a live interface.
+        let show = || unsafe { self.swap_chain.Present(1, DXGI_PRESENT(0)) };
+        let result = if self.screenless.get() {
+            // (Asked without giving the frame away: it is needed here.)
+            // SAFETY: as above.
+            let off = unsafe { self.swap_chain.Present(0, DXGI_PRESENT_TEST) } == DXGI_STATUS_OCCLUDED;
+            self.copy_into_window();
+            if off {
+                return Presented::Shown;
+            }
+            // Asked that way, Windows doesn't own up to monitors that are only
+            // asleep. A frame it is given tells for sure.
+            let result = show();
+            if result == DXGI_STATUS_OCCLUDED {
                 return Presented::Shown;
             }
             log::info!("a screen is on again: frames go to it");
             self.screenless.set(false);
             *self.copy.borrow_mut() = None;
-        }
-        // SAFETY: a plain call on a live interface.
-        let result = unsafe { self.swap_chain.Present(1, DXGI_PRESENT(0)) };
+            result
+        } else {
+            show()
+        };
         match result {
             // (A minimized window has nothing to show either.)
             // SAFETY: a plain call, for a window that may be gone.

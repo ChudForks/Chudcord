@@ -1586,7 +1586,7 @@ impl ScreenEncoder {
                     self.restart = true;
                     return Ok((Vec::new(), false));
                 }
-                Err(_) => {}
+                Err(why) => log::warn!("go live: {why}; the processor encodes from here on"),
             }
             // The viewer must restart from a keyframe once the software encoder takes over.
             self.hardware = None;
